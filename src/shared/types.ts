@@ -1,0 +1,116 @@
+export type ThemeSetting = 'system' | 'light' | 'dark'
+
+/** A kind of account. Liabilities (credit cards) count against net worth. */
+export interface AccountType {
+  id: string
+  name: string
+  kind: 'asset' | 'liability'
+  builtIn?: boolean
+}
+
+export interface Account {
+  id: string
+  name: string
+  typeId: string
+  /** Current balance. For credit cards: the amount used. */
+  balance: number
+  /** Credit cards only */
+  creditLimit?: number
+  /** Credit cards only: day of month (1-31) */
+  statementDay?: number
+  /** Credit cards only: day of month (1-31) */
+  dueDay?: number
+  updatedAt: string
+}
+
+export interface Bill {
+  id: string
+  name: string
+  amount: number
+  /** Day of month (1-31) */
+  dueDay: number
+  categoryId?: string
+}
+
+export interface Category {
+  id: string
+  name: string
+}
+
+export interface Expense {
+  id: string
+  amount: number
+  categoryId: string
+  /** YYYY-MM-DD */
+  date: string
+  note?: string
+}
+
+export interface Goal {
+  id: string
+  name: string
+  target: number
+  saved: number
+  /** YYYY-MM-DD */
+  targetDate: string
+  createdAt: string
+}
+
+export interface Settings {
+  theme: ThemeSetting
+  launchAtLogin: boolean
+  /** YYYY-MM of the last completed monthly check-in */
+  lastCheckIn?: string
+}
+
+export interface Data {
+  version: 1
+  accountTypes: AccountType[]
+  accounts: Account[]
+  bills: Bill[]
+  categories: Category[]
+  expenses: Expense[]
+  goals: Goal[]
+  settings: Settings
+}
+
+export function defaultData(): Data {
+  return {
+    version: 1,
+    accountTypes: [
+      { id: 'chequing', name: 'Chequing', kind: 'asset', builtIn: true },
+      { id: 'savings', name: 'Savings', kind: 'asset', builtIn: true },
+      { id: 'credit', name: 'Credit card', kind: 'liability', builtIn: true },
+      { id: 'tfsa', name: 'TFSA', kind: 'asset', builtIn: true },
+      { id: 'rrsp', name: 'RRSP', kind: 'asset', builtIn: true },
+      { id: 'investment', name: 'Other investment', kind: 'asset', builtIn: true },
+      { id: 'cash', name: 'Cash', kind: 'asset', builtIn: true }
+    ],
+    accounts: [],
+    bills: [],
+    categories: [
+      'Groceries',
+      'Dining out',
+      'Transport',
+      'Shopping',
+      'Health',
+      'Entertainment',
+      'Home',
+      'Other'
+    ].map((name) => ({ id: name.toLowerCase().replace(/\s+/g, '-'), name })),
+    expenses: [],
+    goals: [],
+    settings: { theme: 'system', launchAtLogin: false }
+  }
+}
+
+/** Fill in anything missing from an older or partial data file. */
+export function normalizeData(raw: Partial<Data>): Data {
+  const base = defaultData()
+  return {
+    ...base,
+    ...raw,
+    version: 1,
+    settings: { ...base.settings, ...raw.settings }
+  }
+}

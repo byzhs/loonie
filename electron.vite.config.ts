@@ -11,7 +11,10 @@ export default defineConfig({
   },
   renderer: {
     resolve: {
-      alias: { '@': resolve('src/renderer/src') }
+      alias: {
+        '@': resolve('src/renderer/src'),
+        '@shared': resolve('src/shared')
+      }
     },
     plugins: [react()]
   }

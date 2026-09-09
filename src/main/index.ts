@@ -1,5 +1,7 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron'
+import type { Data, ThemeSetting } from '../shared/types'
+import { dataDir, loadData, saveData } from './store'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -10,11 +12,11 @@ function createWindow(): void {
     show: false,
     title: 'Loonie',
     autoHideMenuBar: true,
-    backgroundColor: '#f7f6f3',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#151513' : '#f7f6f3',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
-      sandbox: false
+      sandbox: true
     }
   })
 
@@ -33,9 +35,20 @@ function createWindow(): void {
   }
 }
 
+ipcMain.handle('data:load', () => loadData())
+ipcMain.handle('data:save', (_e, data: Data) => saveData(data))
+ipcMain.handle('theme:set', (_e, theme: ThemeSetting) => {
+  nativeTheme.themeSource = theme
+})
+ipcMain.handle('data:open-folder', () => shell.openPath(dataDir()))
+
 app.setAppUserModelId('com.loonie.app')
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  // Apply the saved theme before the window appears to avoid a flash
+  const data = await loadData()
+  nativeTheme.themeSource = data.settings.theme
+
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
