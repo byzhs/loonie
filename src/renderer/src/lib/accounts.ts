@@ -30,3 +30,16 @@ export function groupByType(data: Data): { type: AccountType; accounts: Account[
 
 export const creditCards = (data: Data): Account[] =>
   data.accounts.filter((a) => a.typeId === 'credit')
+
+/** Amount used ÷ limit, or null when no limit is set. */
+export function utilization(card: Account): number | null {
+  if (!card.creditLimit) return null
+  return Math.max(0, card.balance) / card.creditLimit
+}
+
+/** Under 30% is healthy, up to 70% is worth watching, above that is high. */
+export function utilizationTone(ratio: number): 'positive' | 'warning' | 'negative' {
+  if (ratio < 0.3) return 'positive'
+  if (ratio <= 0.7) return 'warning'
+  return 'negative'
+}

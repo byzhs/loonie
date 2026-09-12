@@ -102,14 +102,39 @@ export function Accounts() {
   )
 }
 
-function AccountForm({ account, onClose }: { account?: Account; onClose: () => void }) {
+/** Parse an optional day-of-month field. Empty → undefined, invalid → NaN. */
+function parseDay(value: string): number | undefined {
+  if (value.trim() === '') return undefined
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 1 && n <= 31 ? n : NaN
+}
+
+export function AccountForm({
+  account,
+  defaultTypeId = 'chequing',
+  onClose
+}: {
+  account?: Account
+  defaultTypeId?: string
+  onClose: () => void
+}) {
   const { data, update } = useStore()
   const [name, setName] = useState(account?.name ?? '')
-  const [typeId, setTypeId] = useState(account?.typeId ?? 'chequing')
+  const [typeId, setTypeId] = useState(account?.typeId ?? defaultTypeId)
   const [balance, setBalance] = useState(account ? String(account.balance) : '')
+  const [limit, setLimit] = useState(account?.creditLimit ? String(account.creditLimit) : '')
+  const [statementDay, setStatementDay] = useState(account?.statementDay ? String(account.statementDay) : '')
+  const [dueDay, setDueDay] = useState(account?.dueDay ? String(account.dueDay) : '')
   const type = data.accountTypes.find((t) => t.id === typeId)
+  const isCard = typeId === 'credit'
   const amount = parseAmount(balance)
-  const valid = name.trim() !== '' && !Number.isNaN(amount)
+  const limitAmount = limit.trim() === '' ? undefined : parseAmount(limit)
+  const statement = parseDay(statementDay)
+  const due = parseDay(dueDay)
+  const valid =
+    name.trim() !== '' &&
+    !Number.isNaN(amount) &&
+    (!isCard || (!Number.isNaN(limitAmount) && !Number.isNaN(statement) && !Number.isNaN(due)))
 
   function save(e: FormEvent) {
     e.preventDefault()
@@ -120,6 +145,9 @@ function AccountForm({ account, onClose }: { account?: Account; onClose: () => v
       name: name.trim(),
       typeId,
       balance: amount,
+      creditLimit: isCard ? limitAmount : undefined,
+      statementDay: isCard ? statement : undefined,
+      dueDay: isCard ? due : undefined,
       updatedAt: todayIso()
     }
     update((d) => ({
@@ -149,9 +177,30 @@ function AccountForm({ account, onClose }: { account?: Account; onClose: () => v
             ))}
           </select>
         </Field>
-        <Field label={type?.kind === 'liability' ? 'Amount owed' : 'Balance'}>
-          <input className="input num" inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder="0.00" />
-        </Field>
+        {isCard ? (
+          <>
+            <div className="form-row">
+              <Field label="Amount used">
+                <input className="input num" inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder="0.00" />
+              </Field>
+              <Field label="Credit limit">
+                <input className="input num" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="e.g. 5,000" />
+              </Field>
+            </div>
+            <div className="form-row">
+              <Field label="Statement day" hint="Day of the month, 1–31">
+                <input className="input num" inputMode="numeric" value={statementDay} onChange={(e) => setStatementDay(e.target.value)} placeholder="e.g. 15" />
+              </Field>
+              <Field label="Payment due day" hint="Day of the month, 1–31">
+                <input className="input num" inputMode="numeric" value={dueDay} onChange={(e) => setDueDay(e.target.value)} placeholder="e.g. 5" />
+              </Field>
+            </div>
+          </>
+        ) : (
+          <Field label={type?.kind === 'liability' ? 'Amount owed' : 'Balance'}>
+            <input className="input num" inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder="0.00" />
+          </Field>
+        )}
         <div className="form-actions">
           {account && <DeleteButton onConfirm={remove} />}
           <span className="spacer" />

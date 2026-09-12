@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Icon, type IconName } from './components/Icon'
+import { creditCards } from './lib/accounts'
+import { daysUntil, nextOccurrence } from './lib/dates'
 import { Accounts } from './pages/Accounts'
+import { Cards } from './pages/Cards'
 import { Dashboard } from './pages/Dashboard'
 import { Settings } from './pages/Settings'
 import { DataProvider, useStore } from './store'
 
-export type PageId = 'dashboard' | 'accounts' | 'settings'
+export type PageId = 'dashboard' | 'accounts' | 'cards' | 'settings'
 
 const nav: { id: PageId; label: string; icon: IconName }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'home' },
-  { id: 'accounts', label: 'Accounts', icon: 'wallet' }
+  { id: 'accounts', label: 'Accounts', icon: 'wallet' },
+  { id: 'cards', label: 'Credit cards', icon: 'card' }
 ]
 
 function Shell() {
@@ -20,6 +24,12 @@ function Shell() {
     void window.loonie.setTheme(data.settings.theme)
   }, [data.settings.theme])
 
+  // Small dot on pages that need attention
+  const attention = new Set<PageId>()
+  if (creditCards(data).some((c) => c.balance > 0 && c.dueDay && daysUntil(nextOccurrence(c.dueDay)) <= 7)) {
+    attention.add('cards')
+  }
+
   const navButton = ({ id, label, icon }: { id: PageId; label: string; icon: IconName }) => (
     <button
       key={id}
@@ -29,6 +39,7 @@ function Shell() {
     >
       <Icon name={icon} />
       {label}
+      {attention.has(id) && <span className="nav-badge" aria-label="Needs attention" />}
     </button>
   )
 
@@ -46,6 +57,7 @@ function Shell() {
       <main className="main">
         {page === 'dashboard' && <Dashboard />}
         {page === 'accounts' && <Accounts />}
+        {page === 'cards' && <Cards />}
         {page === 'settings' && <Settings />}
       </main>
     </div>
