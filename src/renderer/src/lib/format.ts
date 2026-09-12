@@ -11,7 +11,14 @@ export const money = (n: number): string => cad.format(n)
 /** $1,235 — for headline figures */
 export const moneyRound = (n: number): string => cadRound.format(n)
 
-export const percent = (ratio: number): string => `${Math.round(ratio * 100)}%`
+/** Parse a user-typed amount like "1,234.50" or "$80". Returns NaN if invalid. */
+export function parseAmount(value: string): number {
+  const cleaned = value.replace(/[$,\s]/g, '')
+  if (cleaned === '') return NaN
+  return Math.round(Number(cleaned) * 100) / 100
+}
+
+export const percent =(ratio: number): string => `${Math.round(ratio * 100)}%`
 
 /** Parse a YYYY-MM-DD string as a local date (not UTC). */
 export function parseDate(iso: string): Date {

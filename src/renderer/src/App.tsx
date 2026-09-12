@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Icon, type IconName } from './components/Icon'
+import { Accounts } from './pages/Accounts'
 import { Dashboard } from './pages/Dashboard'
 import { Settings } from './pages/Settings'
 import { DataProvider, useStore } from './store'
 
-export type PageId = 'dashboard' | 'settings'
+export type PageId = 'dashboard' | 'accounts' | 'settings'
 
 const nav: { id: PageId; label: string; icon: IconName }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'home' }
+  { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+  { id: 'accounts', label: 'Accounts', icon: 'wallet' }
 ]
 
 function Shell() {
@@ -43,6 +45,7 @@ function Shell() {
       </nav>
       <main className="main">
         {page === 'dashboard' && <Dashboard />}
+        {page === 'accounts' && <Accounts />}
         {page === 'settings' && <Settings />}
       </main>
     </div>

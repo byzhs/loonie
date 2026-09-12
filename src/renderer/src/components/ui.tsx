@@ -1,5 +1,67 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
+
+export function Modal({
+  title,
+  onClose,
+  children
+}: {
+  title: string
+  onClose: () => void
+  children: ReactNode
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="modal-header">
+          <h2>{title}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Close">
+            <Icon name="x" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function Field({
+  label,
+  hint,
+  children
+}: {
+  label: string
+  hint?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {children}
+      {hint && <small className="hint">{hint}</small>}
+    </label>
+  )
+}
+
+/** A delete button that asks "Are you sure?" inline before acting. */
+export function DeleteButton({ onConfirm, label = 'Delete' }: { onConfirm: () => void; label?: string }) {
+  const [armed, setArmed] = useState(false)
+  return armed ? (
+    <button type="button" className="btn danger" onClick={onConfirm} onBlur={() => setArmed(false)} autoFocus>
+      Click again to confirm
+    </button>
+  ) : (
+    <button type="button" className="btn danger" onClick={() => setArmed(true)}>
+      {label}
+    </button>
+  )
+}
 
 export function PageHeader({
   title,

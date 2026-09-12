@@ -379,9 +379,18 @@ textarea {
   cursor: pointer;
 }
 
-.icon-btn:hover {
+.icon-btn:hover:not(:disabled) {
   background: var(--surface-2);
   color: var(--text);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.spacer {
+  flex: 1;
 }
 
 /* ---------- Segmented control ---------- */
