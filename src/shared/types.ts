@@ -23,13 +23,25 @@ export interface Account {
   updatedAt: string
 }
 
+export const BILL_KINDS = [
+  'Housing',
+  'Utilities',
+  'Phone & internet',
+  'Subscription',
+  'Insurance',
+  'Loan',
+  'Other'
+] as const
+
+export type BillKind = (typeof BILL_KINDS)[number]
+
 export interface Bill {
   id: string
   name: string
   amount: number
   /** Day of month (1-31) */
   dueDay: number
-  categoryId?: string
+  kind: BillKind
 }
 
 export interface Category {

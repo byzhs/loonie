@@ -3,17 +3,19 @@ import { Icon, type IconName } from './components/Icon'
 import { creditCards } from './lib/accounts'
 import { daysUntil, nextOccurrence } from './lib/dates'
 import { Accounts } from './pages/Accounts'
+import { Bills } from './pages/Bills'
 import { Cards } from './pages/Cards'
 import { Dashboard } from './pages/Dashboard'
 import { Settings } from './pages/Settings'
 import { DataProvider, useStore } from './store'
 
-export type PageId = 'dashboard' | 'accounts' | 'cards' | 'settings'
+export type PageId = 'dashboard' | 'accounts' | 'cards' | 'bills' | 'settings'
 
 const nav: { id: PageId; label: string; icon: IconName }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'home' },
   { id: 'accounts', label: 'Accounts', icon: 'wallet' },
-  { id: 'cards', label: 'Credit cards', icon: 'card' }
+  { id: 'cards', label: 'Credit cards', icon: 'card' },
+  { id: 'bills', label: 'Bills', icon: 'receipt' }
 ]
 
 function Shell() {
@@ -58,6 +60,7 @@ function Shell() {
         {page === 'dashboard' && <Dashboard />}
         {page === 'accounts' && <Accounts />}
         {page === 'cards' && <Cards />}
+        {page === 'bills' && <Bills />}
         {page === 'settings' && <Settings />}
       </main>
     </div>
