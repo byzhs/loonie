@@ -568,6 +568,143 @@ select.input {
   background: var(--positive);
 }
 
+/* ---------- Expenses ---------- */
+.quick-add {
+  display: grid;
+  grid-template-columns: 120px 1fr 150px 1.4fr auto;
+  gap: 8px;
+  padding: 12px;
+}
+
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 28px 0 16px;
+}
+
+.month-nav h2 {
+  min-width: 150px;
+  text-align: center;
+}
+
+.card-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 20px 20px 8px;
+}
+
+.category-row {
+  padding: 10px 20px;
+  border-top: 0;
+}
+
+.category-bar {
+  position: relative;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.category-bar > div {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.avg-tick {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text-2);
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-bar {
+  width: 12px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.legend-tick {
+  width: 2px;
+  height: 12px;
+  margin-left: 8px;
+  border-radius: 1px;
+  background: var(--text-2);
+}
+
+.month-chart {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  height: 180px;
+  margin-top: 20px;
+}
+
+.bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.bar-value {
+  font-size: 12px;
+  color: var(--text);
+}
+
+.bar-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 1;
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+}
+
+.bar {
+  width: min(28px, 60%);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--border-strong);
+  transition: background 0.12s;
+}
+
+.bar-col:hover .bar {
+  background: var(--text-3);
+}
+
+.bar-col.selected .bar {
+  background: var(--accent);
+}
+
+.bar-label {
+  font-size: 12px;
+}
+
+.bar-col.selected .bar-label {
+  color: var(--text);
+  font-weight: 500;
+}
+
 /* ---------- Empty state ---------- */
 .empty {
   display: flex;

@@ -6,16 +6,18 @@ import { Accounts } from './pages/Accounts'
 import { Bills } from './pages/Bills'
 import { Cards } from './pages/Cards'
 import { Dashboard } from './pages/Dashboard'
+import { Expenses } from './pages/Expenses'
 import { Settings } from './pages/Settings'
 import { DataProvider, useStore } from './store'
 
-export type PageId = 'dashboard' | 'accounts' | 'cards' | 'bills' | 'settings'
+export type PageId = 'dashboard' | 'accounts' | 'cards' | 'bills' | 'expenses' | 'settings'
 
 const nav: { id: PageId; label: string; icon: IconName }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'home' },
   { id: 'accounts', label: 'Accounts', icon: 'wallet' },
   { id: 'cards', label: 'Credit cards', icon: 'card' },
-  { id: 'bills', label: 'Bills', icon: 'receipt' }
+  { id: 'bills', label: 'Bills', icon: 'receipt' },
+  { id: 'expenses', label: 'Expenses', icon: 'bag' }
 ]
 
 function Shell() {
@@ -61,6 +63,7 @@ function Shell() {
         {page === 'accounts' && <Accounts />}
         {page === 'cards' && <Cards />}
         {page === 'bills' && <Bills />}
+        {page === 'expenses' && <Expenses />}
         {page === 'settings' && <Settings />}
       </main>
     </div>
