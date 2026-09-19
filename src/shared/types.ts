@@ -63,8 +63,11 @@ export interface Goal {
   name: string
   target: number
   saved: number
+  /** Amount already saved when the goal was created, for judging pace */
+  startSaved?: number
   /** YYYY-MM-DD */
   targetDate: string
+  /** YYYY-MM-DD */
   createdAt: string
 }
 

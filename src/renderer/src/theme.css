@@ -705,6 +705,16 @@ select.input {
   font-weight: 500;
 }
 
+/* ---------- Goals ---------- */
+.goal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
 /* ---------- Empty state ---------- */
 .empty {
   display: flex;
