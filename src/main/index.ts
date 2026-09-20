@@ -1,9 +1,15 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron'
 import type { Data, ThemeSetting } from '../shared/types'
+import { showCheckInReminder, startCheckInReminders } from './checkin'
 import { dataDir, loadData, saveData } from './store'
 
-function createWindow(): void {
+// Started by Windows at sign-in: open minimized instead of in your face
+const startHidden = process.argv.includes('--hidden')
+
+let mainWindow: BrowserWindow | null = null
+
+function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
@@ -20,7 +26,10 @@ function createWindow(): void {
     }
   })
 
-  win.once('ready-to-show', () => win.show())
+  win.once('ready-to-show', () => (startHidden ? win.minimize() : win.show()))
+  win.on('closed', () => {
+    mainWindow = null
+  })
 
   // Open external links in the browser, never inside the app
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -33,6 +42,7 @@ function createWindow(): void {
   } else {
     win.loadFile(join(__dirname, '../renderer/index.html'))
   }
+  return win
 }
 
 ipcMain.handle('data:load', () => loadData())
@@ -41,20 +51,38 @@ ipcMain.handle('theme:set', (_e, theme: ThemeSetting) => {
   nativeTheme.themeSource = theme
 })
 ipcMain.handle('data:open-folder', () => shell.openPath(dataDir()))
+ipcMain.handle('app:set-launch-at-login', (_e, enabled: boolean) => {
+  app.setLoginItemSettings({ openAtLogin: enabled, args: ['--hidden'] })
+})
+ipcMain.handle('checkin:preview-reminder', () => showCheckInReminder(() => mainWindow))
 
-app.setAppUserModelId('com.loonie.app')
-
-app.whenReady().then(async () => {
-  // Apply the saved theme before the window appears to avoid a flash
-  const data = await loadData()
-  nativeTheme.themeSource = data.settings.theme
-
-  createWindow()
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+// Only one Loonie at a time; a second launch focuses the existing window
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) return
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.show()
+    mainWindow.focus()
   })
-})
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
-})
+  app.setAppUserModelId('com.loonie.app')
+
+  app.whenReady().then(async () => {
+    // Apply the saved theme before the window appears to avoid a flash
+    const data = await loadData()
+    nativeTheme.themeSource = data.settings.theme
+
+    mainWindow = createWindow()
+    mainWindow.webContents.once('did-finish-load', () => startCheckInReminders(() => mainWindow))
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) mainWindow = createWindow()
+    })
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+}

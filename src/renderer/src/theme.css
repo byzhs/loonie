@@ -715,6 +715,161 @@ select.input {
   border-top: 1px solid var(--border);
 }
 
+/* ---------- Check-in ---------- */
+.checkin .stepper,
+.checkin > .card {
+  max-width: 760px;
+}
+
+.stepper {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.stepper li {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 2px solid var(--border);
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.stepper li.current {
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.stepper li.complete {
+  border-color: var(--accent);
+  color: var(--text-2);
+}
+
+.step-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 12px;
+}
+
+.stepper li.current .step-dot,
+.stepper li.complete .step-dot {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.step-intro {
+  margin: 4px 0 20px;
+}
+
+.checkin-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.checkin-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.checkin-row:first-child {
+  border-top: 0;
+}
+
+.checkin-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.checkin-row .input {
+  width: 140px;
+  text-align: right;
+}
+
+.checkin-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.checkin-done .btn {
+  margin-top: 8px;
+}
+
+.positive-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
+/* ---------- Banner ---------- */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+  padding: 14px 16px 14px 20px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.banner .grow {
+  flex: 1;
+}
+
+/* ---------- Toggle ---------- */
+.toggle {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.toggle[aria-checked='true'] {
+  background: var(--accent);
+}
+
+.toggle[aria-checked='true']::after {
+  transform: translateX(18px);
+}
+
 /* ---------- Empty state ---------- */
 .empty {
   display: flex;
