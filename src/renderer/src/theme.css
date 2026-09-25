@@ -870,6 +870,74 @@ select.input {
   transform: translateX(18px);
 }
 
+/* ---------- Suggestions ---------- */
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 20px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-3);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tip:hover {
+  background: var(--surface-2);
+}
+
+.tip .grow {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tip-title {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.tip-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.tip-icon.negative {
+  background: var(--negative-soft);
+  color: var(--negative);
+}
+.tip-icon.warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.tip-icon.positive {
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
 /* ---------- Empty state ---------- */
 .empty {
   display: flex;

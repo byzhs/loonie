@@ -1,5 +1,6 @@
 import type { PageId } from '@/App'
 import { Icon } from '@/components/Icon'
+import { Suggestions } from '@/components/Suggestions'
 import { PageHeader } from '@/components/ui'
 import { monthKey } from '@/lib/dates'
 import { monthLabel } from '@/lib/expenses'
@@ -30,6 +31,8 @@ export function Dashboard({ onNavigate }: { onNavigate: (page: PageId) => void }
           </button>
         </div>
       )}
+
+      <Suggestions onNavigate={onNavigate} />
     </div>
   )
 }
