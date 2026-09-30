@@ -968,6 +968,40 @@ select.input {
   margin-top: 16px;
 }
 
+.runway {
+  margin-top: 18px;
+}
+
+.runway-bar {
+  height: 8px;
+}
+
+.runway-bar > div.short {
+  background: var(--negative);
+}
+
+.runway-labels {
+  position: relative;
+  height: 18px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.runway-labels span {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.runway-labels span + span {
+  transform: translateX(-50%);
+}
+
+.runway-note {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
 .date-chip {
   display: flex;
   flex: none;

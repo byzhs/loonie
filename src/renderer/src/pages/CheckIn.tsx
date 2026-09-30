@@ -5,12 +5,17 @@ import { isLiability, totals, typeOf } from '@/lib/accounts'
 import { monthlyBillsTotal } from '@/lib/bills'
 import { monthKey } from '@/lib/dates'
 import { monthLabel } from '@/lib/expenses'
-import { money, moneyRound, ordinal, parseAmount, todayIso } from '@/lib/format'
+import type { Income as IncomeEntry } from '@shared/types'
+import { formatDate, money, moneyRound, ordinal, parseAmount, toIso, todayIso } from '@/lib/format'
 import { perMonth } from '@/lib/goals'
+import { expectedIncome, markReceived } from '@/lib/income'
 import { useStore } from '@/store'
 import { BillForm } from './Bills'
+import { IncomeForm, ReceiveForm } from './Income'
 
-const STEPS = ['Balances', 'Bills', 'Goals', 'Done'] as const
+// Income comes first so balances typed in afterwards already include anything received
+const STEPS = ['Income', 'Balances', 'Bills', 'Goals', 'Done'] as const
+type Step = (typeof STEPS)[number]
 
 /** Parse a draft amount; returns undefined when unchanged or invalid. */
 function changed(draft: string | undefined, original: number): number | undefined {
@@ -29,10 +34,18 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
   const [billAmounts, setBillAmounts] = useState<Record<string, string>>({})
   const [contributions, setContributions] = useState<Record<string, string>>({})
   const [addingBill, setAddingBill] = useState(false)
+  const [addingIncome, setAddingIncome] = useState(false)
+  const [receiving, setReceiving] = useState<IncomeEntry | null>(null)
   const activeGoals = data.goals.filter((g) => g.saved < g.target)
+  const current: Step = STEPS[step]
+  const last = STEPS.length - 1
+  // Expected income due by the end of this month
+  const endOfMonth = toIso(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0))
+  const dueIncome = expectedIncome(data).filter((i) => i.date <= endOfMonth)
+  const receivedThisMonth = data.income.filter((i) => i.status === 'received' && i.date.startsWith(month))
 
   function next() {
-    if (step === 0) {
+    if (current === 'Balances') {
       update((d) => ({
         ...d,
         accounts: d.accounts.map((a) => {
@@ -40,7 +53,7 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
           return value === undefined ? a : { ...a, balance: value, updatedAt: todayIso() }
         })
       }))
-    } else if (step === 1) {
+    } else if (current === 'Bills') {
       update((d) => ({
         ...d,
         bills: d.bills.map((b) => {
@@ -48,7 +61,7 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
           return value === undefined ? b : { ...b, amount: value }
         })
       }))
-    } else if (step === 2) {
+    } else if (current === 'Goals') {
       // Last step with input: save contributions and mark this month's check-in as done
       update((d) => ({
         ...d,
@@ -94,7 +107,49 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
       </ol>
 
       <div className="card">
-        {step === 0 && (
+        {current === 'Income' && (
+          <>
+            <h2>Did any money come in?</h2>
+            <p className="muted step-intro">OSAP, a paycheque, money from family. Mark expected income as received or add something new.</p>
+            {dueIncome.length === 0 && receivedThisMonth.length === 0 && (
+              <p className="subtle">Nothing expected this month.</p>
+            )}
+            <div className="checkin-list">
+              {dueIncome.map((i) => (
+                <div key={i.id} className="checkin-row">
+                  <span className="grow">
+                    {i.source}
+                    <span className="subtle"> · expected {formatDate(i.date)}</span>
+                  </span>
+                  <span className="num">{money(i.amount)}</span>
+                  <button className="btn" onClick={() => setReceiving(i)}>
+                    <Icon name="check" size={16} />
+                    Received
+                  </button>
+                </div>
+              ))}
+              {receivedThisMonth.map((i) => (
+                <div key={i.id} className="checkin-row">
+                  <span className="grow">
+                    {i.source}
+                    <span className="subtle"> · received {formatDate(i.date)}</span>
+                  </span>
+                  <span className="num positive">+{money(i.amount)}</span>
+                  <span className="badge positive">
+                    <Icon name="check" size={13} />
+                    Done
+                  </span>
+                </div>
+              ))}
+            </div>
+            <button className="btn" style={{ marginTop: 16 }} onClick={() => setAddingIncome(true)}>
+              <Icon name="plus" size={16} />
+              Add income
+            </button>
+          </>
+        )}
+
+        {current === 'Balances' && (
           <>
             <h2>Update your balances</h2>
             <p className="muted step-intro">Check your banking app and type in today's numbers. Leave anything that hasn't changed.</p>
@@ -122,7 +177,7 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
           </>
         )}
 
-        {step === 1 && (
+        {current === 'Bills' && (
           <>
             <h2>Review your bills</h2>
             <p className="muted step-intro">Did any amounts change, like hydro or a new subscription price? Add anything new.</p>
@@ -149,7 +204,7 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
           </>
         )}
 
-        {step === 2 && (
+        {current === 'Goals' && (
           <>
             <h2>Put money toward your goals</h2>
             <p className="muted step-intro">Record anything you moved into savings this month. Leave blank to skip.</p>
@@ -181,7 +236,7 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
           </>
         )}
 
-        {step === 3 && (
+        {current === 'Done' && (
           <>
             <h2>All done</h2>
             <p className="muted step-intro">Here's where things stand.</p>
@@ -204,15 +259,15 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
         )}
 
         <div className="form-actions" style={{ marginTop: 28 }}>
-          {step > 0 && step < 3 && (
+          {step > 0 && step < last && (
             <button className="btn" onClick={() => setStep(step - 1)}>
               Back
             </button>
           )}
           <span className="spacer" />
-          {step < 3 ? (
+          {step < last ? (
             <button className="btn primary" onClick={next}>
-              {step === 2 ? 'Save and finish' : 'Next'}
+              {step === last - 1 ? 'Save and finish' : 'Next'}
               <Icon name="chevronRight" size={16} />
             </button>
           ) : (
@@ -224,6 +279,18 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
       </div>
 
       {addingBill && <BillForm onClose={() => setAddingBill(false)} />}
+      {addingIncome && <IncomeForm allowDeposit={false} onClose={() => setAddingIncome(false)} />}
+      {receiving && (
+        <ReceiveForm
+          income={receiving}
+          allowDeposit={false}
+          onClose={() => setReceiving(null)}
+          onSave={(actual) => {
+            update((d) => markReceived(d, receiving.id, actual))
+            setReceiving(null)
+          }}
+        />
+      )}
     </div>
   )
 }

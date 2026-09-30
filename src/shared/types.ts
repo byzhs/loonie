@@ -85,22 +85,45 @@ export interface Data {
   bills: Bill[]
   categories: Category[]
   expenses: Expense[]
+  income: Income[]
   goals: Goal[]
   settings: Settings
 }
 
+export const INCOME_SOURCES = ['OSAP', 'Job', 'Family', 'Scholarship', 'Other'] as const
+
+export type IncomeSource = (typeof INCOME_SOURCES)[number]
+
+export interface Income {
+  id: string
+  source: IncomeSource
+  amount: number
+  /** YYYY-MM-DD: when it arrived, or when it's expected */
+  date: string
+  status: 'received' | 'expected'
+  /** Expected income only: when marked received, schedule the next one this many months later */
+  repeatMonths?: number
+  note?: string
+}
+
+const BUILT_IN_TYPES: AccountType[] = [
+  { id: 'chequing', name: 'Chequing', kind: 'asset', builtIn: true },
+  { id: 'savings', name: 'Savings', kind: 'asset', builtIn: true },
+  { id: 'credit', name: 'Credit card', kind: 'liability', builtIn: true },
+  { id: 'tfsa', name: 'TFSA', kind: 'asset', builtIn: true },
+  { id: 'rrsp', name: 'RRSP', kind: 'asset', builtIn: true },
+  { id: 'investment', name: 'Other investment', kind: 'asset', builtIn: true },
+  { id: 'cash', name: 'Cash', kind: 'asset', builtIn: true },
+  { id: 'student-loan', name: 'Student loan', kind: 'liability', builtIn: true }
+]
+
+/** Account types counted as spendable cash when working out how long money lasts. */
+export const CASH_TYPE_IDS = ['chequing', 'savings', 'cash']
+
 export function defaultData(): Data {
   return {
     version: 1,
-    accountTypes: [
-      { id: 'chequing', name: 'Chequing', kind: 'asset', builtIn: true },
-      { id: 'savings', name: 'Savings', kind: 'asset', builtIn: true },
-      { id: 'credit', name: 'Credit card', kind: 'liability', builtIn: true },
-      { id: 'tfsa', name: 'TFSA', kind: 'asset', builtIn: true },
-      { id: 'rrsp', name: 'RRSP', kind: 'asset', builtIn: true },
-      { id: 'investment', name: 'Other investment', kind: 'asset', builtIn: true },
-      { id: 'cash', name: 'Cash', kind: 'asset', builtIn: true }
-    ],
+    accountTypes: BUILT_IN_TYPES.map((t) => ({ ...t })),
     accounts: [],
     bills: [],
     categories: [
@@ -114,6 +137,7 @@ export function defaultData(): Data {
       'Other'
     ].map((name) => ({ id: name.toLowerCase().replace(/\s+/g, '-'), name })),
     expenses: [],
+    income: [],
     goals: [],
     settings: { theme: 'system', launchAtLogin: false }
   }
@@ -122,10 +146,14 @@ export function defaultData(): Data {
 /** Fill in anything missing from an older or partial data file. */
 export function normalizeData(raw: Partial<Data>): Data {
   const base = defaultData()
+  const types = raw.accountTypes ?? base.accountTypes
+  // Built-in types added in later versions (e.g. Student loan) appear for existing users too
+  const missing = BUILT_IN_TYPES.filter((t) => !types.some((x) => x.id === t.id)).map((t) => ({ ...t }))
   return {
     ...base,
     ...raw,
     version: 1,
+    accountTypes: [...types, ...missing],
     settings: { ...base.settings, ...raw.settings }
   }
 }

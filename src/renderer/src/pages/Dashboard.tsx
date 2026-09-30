@@ -6,8 +6,9 @@ import { creditCards, totals } from '@/lib/accounts'
 import { upcomingBills } from '@/lib/bills'
 import { daysUntil, dueLabel, dueTone, monthKey, nextOccurrence, shortDate } from '@/lib/dates'
 import { monthLabel, monthlyAverage, monthProgress, monthTotal } from '@/lib/expenses'
-import { money, moneyRound, percent } from '@/lib/format'
+import { money, moneyRound, parseDate, percent } from '@/lib/format'
 import { goalStatus, perMonth, progress, statusLabel, statusTone } from '@/lib/goals'
+import { expectedIncome, runway } from '@/lib/income'
 import { useStore } from '@/store'
 
 const UPCOMING_DAYS = 14
@@ -23,7 +24,12 @@ export function Dashboard({ onNavigate }: { onNavigate: (page: PageId) => void }
   const now = new Date()
   const month = monthKey(now)
   const checkInDue = data.settings.lastCheckIn !== month
-  const isEmpty = data.accounts.length === 0 && data.expenses.length === 0 && data.bills.length === 0 && data.goals.length === 0
+  const isEmpty =
+    data.accounts.length === 0 &&
+    data.expenses.length === 0 &&
+    data.bills.length === 0 &&
+    data.goals.length === 0 &&
+    data.income.length === 0
 
   return (
     <div className="page">
@@ -49,7 +55,9 @@ export function Dashboard({ onNavigate }: { onNavigate: (page: PageId) => void }
             </div>
           )}
 
-          <div className="grid grid-2">
+          <MoneyLasts onNavigate={onNavigate} />
+
+          <div className="grid grid-2" style={{ marginTop: 16 }}>
             <NetWorth onNavigate={onNavigate} />
             <Spending onNavigate={onNavigate} />
           </div>
@@ -77,6 +85,101 @@ function CardHeading({ title, link, onClick }: { title: string; link: string; on
       <button className="link-btn" onClick={onClick}>
         {link}
       </button>
+    </div>
+  )
+}
+
+const longDate = (d: Date): string => d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })
+
+/** How long spendable cash lasts at the usual pace, counting expected income like OSAP. */
+function MoneyLasts({ onNavigate }: NavProps) {
+  const { data } = useStore()
+  const r = runway(data)
+  if (!r) return null
+
+  const monthlyOut = r.monthlySpending + r.monthlyBills
+  const runOutDays = r.runOut ? daysUntil(r.runOut) : null
+  const lastIncome = r.incomes[r.incomes.length - 1]
+  // Timeline: out to the run-out day and the missed payment, or the last expected payment if covered
+  const scale = Math.max(runOutDays ?? lastIncome?.days ?? 90, r.gap?.days ?? 0, 30) * 1.08
+  const at = (days: number) => `${(Math.min(days, scale) / scale) * 100}%`
+  const labelled = r.gap ?? r.incomes[0]
+
+  return (
+    <div className="card">
+      <CardHeading title="How long your money lasts" link="Income" onClick={() => onNavigate('income')} />
+      <div className="row" style={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
+        <div className={`stat-value hero ${r.available <= 0 ? 'negative' : ''}`}>
+          {r.available <= 0
+            ? 'Out of cash'
+            : r.noSpending
+              ? 'No spending yet'
+              : r.runOut
+                ? `Until ${longDate(r.runOut)}`
+                : 'Over a year'}
+        </div>
+        <span className="muted num">
+          {moneyRound(r.available)} available · about {moneyRound(monthlyOut)} a month going out
+        </span>
+      </div>
+
+      {!r.noSpending && r.available > 0 && (
+        <div className="runway" aria-hidden="true">
+          <div className="category-bar runway-bar">
+            <div className={r.gap ? 'short' : ''} style={{ width: runOutDays === null ? '100%' : at(runOutDays) }} />
+            {r.incomes
+              .filter((e) => e.days <= scale)
+              .map((e) => (
+                <span key={`${e.income.id}-${e.days}`} className="avg-tick" style={{ left: at(e.days) }} />
+              ))}
+          </div>
+          <div className="runway-labels subtle">
+            <span>Today</span>
+            {labelled && labelled.days <= scale && (
+              <span style={{ left: at(labelled.days) }}>
+                {labelled.income.source} {shortDate(labelled.date)}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="runway-note">
+        {r.noSpending ? (
+          <span className="subtle">Add your bills and log expenses to see how long your money lasts.</span>
+        ) : r.gap ? (
+          <span>
+            <span className="badge negative">Short by {moneyRound(r.gap.shortfall)}</span> before {r.gap.income.source} on{' '}
+            {longDate(r.gap.date)}.
+            {r.gap.days >= 14 && (
+              <> To make it, keep spending under {moneyRound(r.gap.safeMonthlySpending)} a month on top of bills.</>
+            )}
+          </span>
+        ) : !r.runOut ? (
+          <span>
+            <span className="badge positive">
+              <Icon name="check" size={13} />
+              Covered
+            </span>{' '}
+            {r.incomes.length > 0
+              ? 'With your expected income, your money lasts for at least the next year.'
+              : 'Your money lasts more than a year at your usual pace.'}
+          </span>
+        ) : (
+          <span className="subtle">
+            {r.incomes.length === 0
+              ? 'Add your next OSAP or paycheque as expected income to see if your money lasts until then.'
+              : `No income expected after ${shortDate(lastIncome.date)}. Add your next OSAP or paycheque as expected income.`}
+          </span>
+        )}
+      </div>
+      {r.basis !== 'history' && (
+        <p className="subtle" style={{ marginTop: 6 }}>
+          {r.basis === 'bills-only'
+            ? 'Based on your bills only for now. The estimate improves as you log expenses.'
+            : 'Based on your spending so far this month. It gets more accurate after a full month.'}
+        </p>
+      )}
     </div>
   )
 }
@@ -157,6 +260,7 @@ interface DueItem {
   date: Date
   days: number
   page: PageId
+  incoming?: boolean
 }
 
 function ComingUp({ onNavigate }: NavProps) {
@@ -176,7 +280,11 @@ function ComingUp({ onNavigate }: NavProps) {
       const date = nextOccurrence(c.dueDay!)
       return { id: c.id, name: c.name, detail: 'Card payment', amount: c.balance, date, days: daysUntil(date), page: 'cards' }
     })
-  const items = [...bills, ...cards].filter((i) => i.days <= UPCOMING_DAYS).sort((a, b) => a.days - b.days)
+  const income: DueItem[] = expectedIncome(data).map((i) => {
+    const date = parseDate(i.date)
+    return { id: i.id, name: i.source, detail: 'Expected income', amount: i.amount, date, days: daysUntil(date), page: 'income', incoming: true }
+  })
+  const items = [...bills, ...cards, ...income].filter((i) => i.days <= UPCOMING_DAYS).sort((a, b) => a.days - b.days)
 
   return (
     <div className="card flush">
@@ -190,7 +298,7 @@ function ComingUp({ onNavigate }: NavProps) {
         </p>
       ) : (
         items.slice(0, 6).map((item) => {
-          const tone = dueTone(item.days)
+          const tone = item.incoming ? (item.days < 0 ? 'warning' : '') : dueTone(item.days)
           return (
             <button key={item.id} className="tip" onClick={() => onNavigate(item.page)}>
               <span className="date-chip">
@@ -202,11 +310,16 @@ function ComingUp({ onNavigate }: NavProps) {
                 <span className="subtle">{item.detail}</span>
               </span>
               <span className="due-right">
-                <span className="num tip-title">{money(item.amount)}</span>
-                {tone ? (
+                <span className={`num tip-title ${item.incoming ? 'positive' : ''}`}>
+                  {item.incoming ? '+' : ''}
+                  {money(item.amount)}
+                </span>
+                {item.incoming && item.days < 0 ? (
+                  <span className="badge warning">Not marked received</span>
+                ) : tone ? (
                   <span className={`badge ${tone}`}>{dueLabel(item.days)}</span>
                 ) : (
-                  <span className="subtle">in {item.days} days</span>
+                  <span className="subtle">{item.days === 0 ? 'today' : `in ${item.days} days`}</span>
                 )}
               </span>
             </button>

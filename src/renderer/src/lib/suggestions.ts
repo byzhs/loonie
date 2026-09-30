@@ -1,10 +1,11 @@
 import type { PageId } from '@/App'
 import type { Data } from '@shared/types'
 import { creditCards, utilization } from './accounts'
-import { daysUntil, dueLabel, monthKey, nextOccurrence } from './dates'
+import { daysUntil, dueLabel, monthKey, nextOccurrence, shortDate } from './dates'
 import { categoryStats, monthlyAverage, monthProgress, monthTotal } from './expenses'
 import { money, moneyRound, parseDate, percent } from './format'
 import { goalStatus, perMonth } from './goals'
+import { expectedIncome, runway } from './income'
 
 export interface Suggestion {
   id: string
@@ -105,6 +106,42 @@ export function suggestions(data: Data, today: Date = new Date()): Suggestion[] 
         title: `${goal.name} passed its target date`,
         body: `${moneyRound(goal.target - goal.saved)} to go. Pick a new date to get a fresh monthly target.`,
         page: 'goals'
+      })
+    }
+  }
+
+  // Will money last until the next income?
+  const r = runway(data, today)
+  if (r?.gap) {
+    tips.push({
+      id: 'runway-short',
+      tone: 'negative',
+      title: `Money may run out before ${r.gap.income.source} on ${shortDate(r.gap.date)}`,
+      body:
+        r.gap.days >= 14
+          ? `Short by about ${moneyRound(r.gap.shortfall)}. Keep spending under ${moneyRound(r.gap.safeMonthlySpending)} a month on top of bills to make it.`
+          : `Short by about ${moneyRound(r.gap.shortfall)}.`,
+      page: 'income'
+    })
+  } else if (r?.runOut && daysUntil(r.runOut, today) <= 60) {
+    tips.push({
+      id: 'runway-soon',
+      tone: 'warning',
+      title: `At your usual pace, your money lasts until ${shortDate(r.runOut)}`,
+      body: 'Add your next OSAP or paycheque as expected income to see if you are covered.',
+      page: 'income'
+    })
+  }
+
+  // Expected income whose date has passed
+  for (const income of expectedIncome(data)) {
+    if (daysUntil(parseDate(income.date), today) < 0) {
+      tips.push({
+        id: `income-${income.id}`,
+        tone: 'warning',
+        title: `Did your ${income.source} arrive?`,
+        body: `It was expected ${shortDate(parseDate(income.date))}. Mark it received to keep your numbers right.`,
+        page: 'income'
       })
     }
   }

@@ -9,10 +9,20 @@ import { CheckIn } from './pages/CheckIn'
 import { Dashboard } from './pages/Dashboard'
 import { Expenses } from './pages/Expenses'
 import { Goals } from './pages/Goals'
+import { Income } from './pages/Income'
 import { Settings } from './pages/Settings'
 import { DataProvider, useStore } from './store'
 
-export type PageId = 'dashboard' | 'accounts' | 'cards' | 'bills' | 'expenses' | 'goals' | 'checkin' | 'settings'
+export type PageId =
+  | 'dashboard'
+  | 'accounts'
+  | 'cards'
+  | 'bills'
+  | 'expenses'
+  | 'income'
+  | 'goals'
+  | 'checkin'
+  | 'settings'
 
 const nav: { id: PageId; label: string; icon: IconName }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'home' },
@@ -20,6 +30,7 @@ const nav: { id: PageId; label: string; icon: IconName }[] = [
   { id: 'cards', label: 'Credit cards', icon: 'card' },
   { id: 'bills', label: 'Bills', icon: 'receipt' },
   { id: 'expenses', label: 'Expenses', icon: 'bag' },
+  { id: 'income', label: 'Income', icon: 'income' },
   { id: 'goals', label: 'Goals', icon: 'target' },
   { id: 'checkin', label: 'Check-in', icon: 'calendar' }
 ]
@@ -77,6 +88,7 @@ function Shell() {
         {page === 'cards' && <Cards />}
         {page === 'bills' && <Bills />}
         {page === 'expenses' && <Expenses />}
+        {page === 'income' && <Income />}
         {page === 'goals' && <Goals />}
         {page === 'checkin' && <CheckIn onFinish={() => setPage('dashboard')} />}
         {page === 'settings' && <Settings />}
