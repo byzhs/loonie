@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Coin } from './components/Coin'
 import { Icon, type IconName } from './components/Icon'
 import { creditCards } from './lib/accounts'
 import { daysUntil, monthKey, nextOccurrence } from './lib/dates'
@@ -75,7 +76,7 @@ function Shell() {
     <div className="app">
       <nav className="sidebar">
         <div className="brand">
-          <span className="brand-mark" />
+          <Coin />
           Loonie
         </div>
         {nav.map(navButton)}

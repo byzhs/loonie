@@ -19,6 +19,8 @@ function createWindow(): BrowserWindow {
     title: 'Loonie',
     autoHideMenuBar: true,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#151513' : '#f7f6f3',
+    // The installed app uses the icon embedded in Loonie.exe; in development, use the source PNG
+    ...(app.isPackaged ? {} : { icon: join(app.getAppPath(), 'build/icon.png') }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
