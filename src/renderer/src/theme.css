@@ -960,32 +960,57 @@ select.input {
   margin-top: 16px;
 }
 
-.runway {
-  margin-top: 18px;
+.plan-periods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
 }
 
-.runway-bar {
-  height: 8px;
+.plan-periods .segmented {
+  flex-wrap: wrap;
 }
 
-.runway-bar > div.short {
-  background: var(--negative);
+.plan-date {
+  width: 170px;
 }
 
-.runway-labels {
-  position: relative;
-  height: 18px;
-  margin-top: 6px;
+.plan-window {
+  margin: 14px 0 6px;
+}
+
+.ledger {
+  display: flex;
+  flex-direction: column;
+}
+
+.ledger-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+}
+
+.ledger-row small {
+  display: block;
+  color: var(--text-3);
   font-size: 12px;
 }
 
-.runway-labels span {
-  position: absolute;
-  white-space: nowrap;
+.ledger-total {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-strong);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
 }
 
-.runway-labels span + span {
-  transform: translateX(-50%);
+.ledger-total > span:last-child {
+  font-size: 26px;
+  letter-spacing: -0.02em;
 }
 
 .runway-note {

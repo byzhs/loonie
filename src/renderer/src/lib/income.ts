@@ -84,7 +84,7 @@ export interface Runway {
 }
 
 /** Future expected income within the horizon, with repeating entries expanded. Overdue entries are left out. */
-function incomeEvents(data: Data, today: Date): IncomeEvent[] {
+export function incomeEvents(data: Data, today: Date = new Date()): IncomeEvent[] {
   const events: IncomeEvent[] = []
   for (const income of expectedIncome(data)) {
     let iso = income.date

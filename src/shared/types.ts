@@ -76,6 +76,9 @@ export interface Settings {
   launchAtLogin: boolean
   /** YYYY-MM of the last completed monthly check-in */
   lastCheckIn?: string
+  /** Dashboard "Plan ahead": the chosen period id, and the date when it's "custom" */
+  planPeriod?: string
+  planCustomDate?: string
 }
 
 export interface Data {

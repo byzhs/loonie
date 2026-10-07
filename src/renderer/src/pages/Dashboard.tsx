@@ -1,5 +1,6 @@
 import type { PageId } from '@/App'
 import { Icon } from '@/components/Icon'
+import { PlanAhead } from '@/components/PlanAhead'
 import { Suggestions } from '@/components/Suggestions'
 import { PageHeader } from '@/components/ui'
 import { creditCards, totals } from '@/lib/accounts'
@@ -8,7 +9,7 @@ import { daysUntil, dueLabel, dueTone, monthKey, nextOccurrence, shortDate } fro
 import { monthLabel, monthlyAverage, monthProgress, monthTotal } from '@/lib/expenses'
 import { money, moneyRound, parseDate, percent } from '@/lib/format'
 import { goalStatus, perMonth, progress, statusLabel, statusTone } from '@/lib/goals'
-import { expectedIncome, runway } from '@/lib/income'
+import { expectedIncome } from '@/lib/income'
 import { useStore } from '@/store'
 
 const UPCOMING_DAYS = 14
@@ -55,7 +56,7 @@ export function Dashboard({ onNavigate }: { onNavigate: (page: PageId) => void }
             </div>
           )}
 
-          <MoneyLasts onNavigate={onNavigate} />
+          <PlanAhead onNavigate={onNavigate} />
 
           <div className="grid grid-2" style={{ marginTop: 16 }}>
             <NetWorth onNavigate={onNavigate} />
@@ -85,101 +86,6 @@ function CardHeading({ title, link, onClick }: { title: string; link: string; on
       <button className="link-btn" onClick={onClick}>
         {link}
       </button>
-    </div>
-  )
-}
-
-const longDate = (d: Date): string => d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })
-
-/** How long spendable cash lasts at the usual pace, counting expected income like OSAP. */
-function MoneyLasts({ onNavigate }: NavProps) {
-  const { data } = useStore()
-  const r = runway(data)
-  if (!r) return null
-
-  const monthlyOut = r.monthlySpending + r.monthlyBills
-  const runOutDays = r.runOut ? daysUntil(r.runOut) : null
-  const lastIncome = r.incomes[r.incomes.length - 1]
-  // Timeline: out to the run-out day and the missed payment, or the last expected payment if covered
-  const scale = Math.max(runOutDays ?? lastIncome?.days ?? 90, r.gap?.days ?? 0, 30) * 1.08
-  const at = (days: number) => `${(Math.min(days, scale) / scale) * 100}%`
-  const labelled = r.gap ?? r.incomes[0]
-
-  return (
-    <div className="card">
-      <CardHeading title="How long your money lasts" link="Income" onClick={() => onNavigate('income')} />
-      <div className="row" style={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
-        <div className={`stat-value hero ${r.available <= 0 ? 'negative' : ''}`}>
-          {r.available <= 0
-            ? 'Out of cash'
-            : r.noSpending
-              ? 'No spending yet'
-              : r.runOut
-                ? `Until ${longDate(r.runOut)}`
-                : 'Over a year'}
-        </div>
-        <span className="muted num">
-          {moneyRound(r.available)} available · about {moneyRound(monthlyOut)} a month going out
-        </span>
-      </div>
-
-      {!r.noSpending && r.available > 0 && (
-        <div className="runway" aria-hidden="true">
-          <div className="category-bar runway-bar">
-            <div className={r.gap ? 'short' : ''} style={{ width: runOutDays === null ? '100%' : at(runOutDays) }} />
-            {r.incomes
-              .filter((e) => e.days <= scale)
-              .map((e) => (
-                <span key={`${e.income.id}-${e.days}`} className="avg-tick" style={{ left: at(e.days) }} />
-              ))}
-          </div>
-          <div className="runway-labels subtle">
-            <span>Today</span>
-            {labelled && labelled.days <= scale && (
-              <span style={{ left: at(labelled.days) }}>
-                {labelled.income.source} {shortDate(labelled.date)}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      <div className="runway-note">
-        {r.noSpending ? (
-          <span className="subtle">Add your bills and log expenses to see how long your money lasts.</span>
-        ) : r.gap ? (
-          <span>
-            <span className="badge negative">Short by {moneyRound(r.gap.shortfall)}</span> before {r.gap.income.source} on{' '}
-            {longDate(r.gap.date)}.
-            {r.gap.days >= 14 && (
-              <> To make it, keep spending under {moneyRound(r.gap.safeMonthlySpending)} a month on top of bills.</>
-            )}
-          </span>
-        ) : !r.runOut ? (
-          <span>
-            <span className="badge positive">
-              <Icon name="check" size={13} />
-              Covered
-            </span>{' '}
-            {r.incomes.length > 0
-              ? 'With your expected income, your money lasts for at least the next year.'
-              : 'Your money lasts more than a year at your usual pace.'}
-          </span>
-        ) : (
-          <span className="subtle">
-            {r.incomes.length === 0
-              ? 'Add your next OSAP or paycheque as expected income to see if your money lasts until then.'
-              : `No income expected after ${shortDate(lastIncome.date)}. Add your next OSAP or paycheque as expected income.`}
-          </span>
-        )}
-      </div>
-      {r.basis !== 'history' && (
-        <p className="subtle" style={{ marginTop: 6 }}>
-          {r.basis === 'bills-only'
-            ? 'Based on your bills only for now. The estimate improves as you log expenses.'
-            : 'Based on your spending so far this month. It gets more accurate after a full month.'}
-        </p>
-      )}
     </div>
   )
 }
