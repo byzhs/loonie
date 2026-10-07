@@ -1,7 +1,7 @@
 {
   "name": "loonie",
   "productName": "Loonie",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A calm, simple personal budget for Windows.",
   "main": "./out/main/index.js",
   "private": true,
