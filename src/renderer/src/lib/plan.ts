@@ -14,20 +14,20 @@ export interface PlanLine {
 export interface Plan {
   end: Date
   days: number
-  /** Spendable cash now: chequing, savings and cash, minus card balances */
+  /** Money you can spend now: chequing, savings and cash, minus credit card balances. */
   available: number
   income: PlanLine[]
   incomeTotal: number
   bills: PlanLine[]
   billsTotal: number
-  /** Planned investment contributions */
+  /** Planned investing in this period. */
   investing: PlanLine[]
   investingTotal: number
-  /** What's left for everyday spending after bills, counting expected income */
+  /** What's left for everyday spending after bills, including income on the way. */
   left: number
   perWeek: number
   perMonth: number
-  /** Usual everyday spending over the period, if there's enough history to tell */
+  /** What you'd usually spend in this period. Null until there's enough history. */
   usualTotal: number | null
 }
 
@@ -46,15 +46,15 @@ function group(items: { label: string; amount: number }[]): PlanLine[] {
 }
 
 /**
- * Money left for everyday spending between today and `end` (not including the
- * end date itself, so the payment you're waiting for isn't counted).
+ * Works out the money left for everyday spending from today until `end`.
+ * The end date itself is not included, so the payment you're waiting for isn't counted.
  */
 export function plan(data: Data, end: Date, today: Date = new Date()): Plan {
   const start = startOfDay(today)
   const stop = startOfDay(end)
   const days = Math.max(0, daysUntil(stop, start))
 
-  // Every bill due date in the window
+  // Add every bill that's due in this period
   const billItems: { label: string; amount: number }[] = []
   for (const bill of data.bills) {
     for (let k = 0; ; k++) {
@@ -68,7 +68,7 @@ export function plan(data: Data, end: Date, today: Date = new Date()): Plan {
     .filter((e) => e.date < stop)
     .map((e) => ({ label: e.income.source, amount: e.income.amount }))
 
-  // Planned investment contributions; this month's counts until it's confirmed or skipped
+  // Add planned investing. This month's amount counts until you confirm or skip it.
   const investItems: { label: string; amount: number }[] = []
   for (const inv of data.investments) {
     const p = inv.plan
@@ -116,7 +116,7 @@ export interface PlanPeriod {
   end: Date
 }
 
-/** Quick choices: the next payment from each income source, end of month, 3 and 6 months. */
+/** The period buttons: next payment from each income source, end of month, 3 and 6 months. */
 export function planPeriods(data: Data, today: Date = new Date()): PlanPeriod[] {
   const periods: PlanPeriod[] = []
   const seen = new Set<string>()
@@ -125,7 +125,7 @@ export function planPeriods(data: Data, today: Date = new Date()): PlanPeriod[] 
     seen.add(e.income.source)
     periods.push({ id: `next-${e.income.source}`, label: `Next ${e.income.source}`, end: e.date })
   }
-  // OSAP is the big one for students, so it comes first (and is the default)
+  // OSAP is usually the biggest payment for students, so it goes first and is the default
   periods.sort((a, b) => Number(b.id === 'next-OSAP') - Number(a.id === 'next-OSAP'))
   const t = startOfDay(today)
   periods.push(

@@ -18,7 +18,7 @@ export interface Suggestion {
 const STALE_DAYS = 45
 const rank = { negative: 0, warning: 1, positive: 2 }
 
-/** Plain-language tips from the user's own data, most urgent first. */
+/** Simple tips based on your own numbers, most urgent first. */
 export function suggestions(data: Data, today: Date = new Date()): Suggestion[] {
   const tips: Suggestion[] = []
   const month = monthKey(today)

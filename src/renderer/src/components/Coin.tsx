@@ -1,4 +1,4 @@
-/** The Loonie coin: the same artwork as the app icon (build/icon.svg), simplified for small sizes. */
+/** The Loonie coin logo. Same design as the app icon, made simpler for small sizes. */
 export function Coin({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">

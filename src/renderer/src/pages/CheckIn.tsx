@@ -14,11 +14,11 @@ import { useStore } from '@/store'
 import { BillForm } from './Bills'
 import { IncomeForm, ReceiveForm } from './Income'
 
-// Income comes first so balances typed in afterwards already include anything received
+// Income comes first, so the balances you type next already include it and nothing is counted twice
 const STEPS = ['Income', 'Balances', 'Bills', 'Goals', 'Done'] as const
 type Step = (typeof STEPS)[number]
 
-/** Parse a draft amount; returns undefined when unchanged or invalid. */
+/** Reads a typed amount. Returns undefined if it didn't change or isn't a number. */
 function changed(draft: string | undefined, original: number): number | undefined {
   if (draft === undefined) return undefined
   const value = parseAmount(draft)
@@ -47,7 +47,7 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
 
   function next() {
     if (current === 'Balances') {
-      // setBalance also records investment values for the growth chart
+      // setBalance also saves investment values for the growth chart
       update((d) =>
         d.accounts.reduce((next, a) => {
           const value = changed(balances[a.id], a.balance)
@@ -63,7 +63,7 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
         })
       }))
     } else if (current === 'Goals') {
-      // Last step with input: save contributions and mark this month's check-in as done
+      // Last step: save goal money and mark this month's check-in as done
       update((d) => ({
         ...d,
         goals: d.goals.map((g) => {

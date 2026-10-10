@@ -20,7 +20,7 @@ export function totalInvested(data: Data, investment: Investment, upTo?: string)
   )
 }
 
-/** Record today's value for an account if it's tracked as an investment (one snapshot per day). */
+/** Saves today's value for the growth chart, if the account is an investment. One value per day. */
 export function recordSnapshot(data: Data, accountId: string, value: number, date: string = todayIso()): Data {
   const investment = investmentFor(data, accountId)
   if (!investment) return data
@@ -33,7 +33,7 @@ export function recordSnapshot(data: Data, accountId: string, value: number, dat
   }
 }
 
-/** Set an account's balance, keeping the investment history in step. */
+/** Changes an account balance and keeps the growth chart up to date. */
 export function setBalance(data: Data, accountId: string, value: number, date: string = todayIso()): Data {
   const next = {
     ...data,
@@ -42,7 +42,7 @@ export function setBalance(data: Data, accountId: string, value: number, date: s
   return recordSnapshot(next, accountId, round2(value), date)
 }
 
-/** Put money in: raises the investment's value and takes it out of the account it came from. */
+/** Adds money to an investment and takes the same amount out of the account it came from. */
 export function addContribution(
   data: Data,
   investment: Investment,
@@ -101,7 +101,7 @@ export function history(data: Data, investment: Investment): HistoryPoint[] {
     .map((s) => ({ date: s.date, value: s.value, invested: totalInvested(data, investment, s.date) }))
 }
 
-/** Combined history across all investments: each date uses every investment's latest known value. */
+/** History for all investments together. Each date uses the latest value known for each one. */
 export function combinedHistory(data: Data): HistoryPoint[] {
   const dates = [...new Set(data.valueHistory.map((s) => s.date))].sort()
   return dates.map((date) => {
@@ -121,8 +121,8 @@ export function combinedHistory(data: Data): HistoryPoint[] {
 }
 
 /**
- * ESTIMATE: value at the end of each of the next `months` months, adding
- * `monthly` each month and growing at `annualReturn` (compounded monthly).
+ * This is only an estimate. It gives the value at the end of each of the next
+ * few months, adding `monthly` each month and growing at `annualReturn`.
  */
 export function project(start: number, monthly: number, annualReturn: number, months = 5): number[] {
   const rate = annualReturn / 12
@@ -135,7 +135,7 @@ export function project(start: number, monthly: number, annualReturn: number, mo
   return values
 }
 
-/** Next date a plan is due (this month if not yet handled, otherwise next month). */
+/** The next date a plan is due. If this month is already done, it's next month. */
 export function nextPlanDate(investment: Investment, today: Date = new Date()): Date | null {
   const plan = investment.plan
   if (!plan) return null

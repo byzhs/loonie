@@ -3,12 +3,16 @@ import type { Data } from '@shared/types'
 
 interface Store {
   data: Data
-  /** Apply a change and persist it to disk. */
+  /** Makes a change and saves it to disk right away. */
   update: (change: (data: Data) => Data) => void
 }
 
 const StoreContext = createContext<Store | null>(null)
 
+/**
+ * Loads the data file once when the app opens and shares it with every screen.
+ * Every change is saved straight away.
+ */
 export function DataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Data | null>(null)
   const current = useRef<Data | null>(null)

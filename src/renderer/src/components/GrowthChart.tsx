@@ -5,7 +5,10 @@ import type { HistoryPoint } from '@/lib/investments'
 const W = 600
 const H = 150
 
-/** Value vs. amount put in over time. Two series: solid accent line and dashed neutral line, with a legend. */
+/**
+ * Line chart of what an investment is worth vs. how much you put in.
+ * Hover to see the numbers for each date.
+ */
 export function GrowthChart({ points }: { points: HistoryPoint[] }) {
   const [hover, setHover] = useState<number | null>(null)
 

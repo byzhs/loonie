@@ -27,6 +27,7 @@ export function Dashboard({ onNavigate }: { onNavigate: (page: PageId) => void }
   const now = new Date()
   const month = monthKey(now)
   const checkInDue = data.settings.lastCheckIn !== month
+  // A brand new user sees the welcome screen instead
   const isEmpty =
     data.accounts.length === 0 &&
     data.expenses.length === 0 &&

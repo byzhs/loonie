@@ -183,7 +183,7 @@ export function Income() {
   )
 }
 
-/** Accounts income can be deposited into. */
+/** Lets you pick which account the money went into. */
 function DepositSelect({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const { data } = useStore()
   const accounts = data.accounts.filter((a) => CASH_TYPE_IDS.includes(a.typeId))
@@ -208,7 +208,7 @@ export function IncomeForm({
   onClose
 }: {
   income?: IncomeEntry
-  /** Offer to add the amount to an account balance (off in the check-in, where balances are typed next) */
+  /** Show the "add to account" option. It's off in the check-in, because balances are typed right after. */
   allowDeposit?: boolean
   onClose: () => void
 }) {

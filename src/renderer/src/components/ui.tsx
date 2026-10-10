@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 
+/** A pop-up window. It closes with Esc or by clicking outside it. */
 export function Modal({
   title,
   onClose,

@@ -8,11 +8,11 @@ const CHECK_EVERY_MS = 30 * 60 * 1000
 const cad = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })
 const reminderFile = (): string => join(dataDir(), 'reminder.json')
 
-/** What has already been notified, so each reminder appears once. */
+/** Remembers which reminders were already shown, so each one appears only once. */
 interface ReminderState {
-  /** YYYY-MM of the last check-in reminder */
+  /** Month of the last check-in reminder, like 2026-10. */
   month?: string
-  /** Investment id → YYYY-MM of the last contribution reminder */
+  /** For each investment, the month of its last reminder. */
   contributions?: Record<string, string>
 }
 
@@ -24,7 +24,7 @@ async function readState(): Promise<ReminderState> {
   }
 }
 
-// Keep references so notifications (and their click handlers) aren't garbage-collected
+// Keep a reference to each notification. Otherwise Windows can lose the click.
 const shown = new Set<Notification>()
 
 function notify(getWindow: () => BrowserWindow | null, title: string, body: string, page: string): void {
@@ -54,9 +54,9 @@ export function showCheckInReminder(getWindow: () => BrowserWindow | null): void
 }
 
 /**
- * Remind once per month about the check-in (on the 1st, or the first time
- * Loonie runs that month, unless it's done), and once per planned investment
- * contribution when its day comes.
+ * Checks every 30 minutes and when the computer wakes up.
+ * Shows the check-in reminder once a month, on the 1st or the first time
+ * Loonie is open that month. Also asks about each planned investment on its day.
  */
 export function startCheckInReminders(getWindow: () => BrowserWindow | null): void {
   const check = async (): Promise<void> => {

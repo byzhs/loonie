@@ -28,6 +28,7 @@ export type PageId =
   | 'checkin'
   | 'settings'
 
+// Sidebar pages, in order
 const nav: { id: PageId; label: string; icon: IconName }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'home' },
   { id: 'accounts', label: 'Accounts', icon: 'wallet' },
@@ -62,7 +63,7 @@ function Shell() {
     mainRef.current?.scrollTo({ top: 0 })
   }, [page])
 
-  // Small dot on pages that need attention
+  // Show a small dot next to pages that need your attention
   const attention = new Set<PageId>()
   if (creditCards(data).some((c) => c.balance > 0 && c.dueDay && daysUntil(nextOccurrence(c.dueDay)) <= 7)) {
     attention.add('cards')

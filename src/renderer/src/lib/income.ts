@@ -64,16 +64,16 @@ export interface IncomeEvent {
 
 export interface Runway {
   available: number
-  /** Usual monthly spending from logged expenses (excludes bills) */
+  /** Usual monthly spending from your expenses, not counting bills. */
   monthlySpending: number
   monthlyBills: number
-  /** How the spending figure was worked out */
+  /** Where the spending number comes from. */
   basis: 'history' | 'this-month' | 'bills-only'
-  /** Nothing going out, so there's nothing to project */
+  /** True when nothing is going out, so there's nothing to work out. */
   noSpending: boolean
-  /** First day the money runs out, counting expected income; null if it lasts the whole horizon */
+  /** The day money runs out, counting income on the way. Null if it lasts the whole year. */
   runOut: Date | null
-  /** Expected income (repeats expanded) within the horizon */
+  /** Expected income in the next year, with repeating payments listed one by one. */
   incomes: IncomeEvent[]
   /** The first expected payment the money doesn't reach */
   gap?: IncomeEvent & {
@@ -83,7 +83,7 @@ export interface Runway {
   }
 }
 
-/** Future expected income within the horizon, with repeating entries expanded. Overdue entries are left out. */
+/** Expected income in the next year. Repeating payments are listed one by one; late ones are left out. */
 export function incomeEvents(data: Data, today: Date = new Date()): IncomeEvent[] {
   const events: IncomeEvent[] = []
   for (const income of expectedIncome(data)) {
@@ -101,8 +101,8 @@ export function incomeEvents(data: Data, today: Date = new Date()): IncomeEvent[
 }
 
 /**
- * Day-by-day projection of spendable cash: usual spending and bills go out
- * evenly, expected income comes in on its date. Finds when money runs out
+ * Goes day by day through the next year. Usual spending and bills go out a little
+ * each day, and expected income comes in on its date. Finds when money runs out
  * and the first payment it doesn't reach.
  */
 export function runway(data: Data, today: Date = new Date()): Runway | null {
@@ -112,7 +112,7 @@ export function runway(data: Data, today: Date = new Date()): Runway | null {
   let monthlySpending = monthlyAverage(data, month)
   let basis: Runway['basis'] = 'history'
   if (monthlySpending === null) {
-    // No full month yet: project this month's spending once a week or so has passed
+    // No full month yet, so use this month's spending once about a week has passed
     const progress = monthProgress(month, today)
     const spent = monthTotal(data, month)
     if (spent > 0 && progress >= 0.25) {
@@ -136,7 +136,7 @@ export function runway(data: Data, today: Date = new Date()): Runway | null {
     return { available, monthlySpending, monthlyBills, basis, noSpending: true, runOut: null, incomes }
   }
 
-  // Cash at the end of each day, before any income arriving the next day
+  // Money left at the end of each day
   let balance = available
   let runOutDay: number | null = available < 0 ? 0 : null
   for (let day = 1; day <= RUNWAY_HORIZON_DAYS && runOutDay === null; day++) {

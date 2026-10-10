@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { app } from 'electron'
 import { defaultData, normalizeData, type Data } from '../shared/types'
 
+// Everything is saved in one JSON file in the user's app data folder
 export const dataDir = (): string => app.getPath('userData')
 const dataFile = (): string => join(dataDir(), 'data.json')
 
@@ -17,7 +18,7 @@ export async function loadData(): Promise<Data> {
   try {
     return normalizeData(JSON.parse(raw))
   } catch {
-    // Keep the unreadable file aside instead of overwriting it
+    // If the file is broken, keep a copy instead of overwriting it
     const backup = join(dataDir(), `data.unreadable-${Date.now()}.json`)
     await fs.rename(dataFile(), backup)
     console.error(`data.json could not be parsed; moved to ${backup}`)
@@ -27,7 +28,10 @@ export async function loadData(): Promise<Data> {
 
 let queue: Promise<void> = Promise.resolve()
 
-/** Writes are serialized and atomic (temp file + rename) so a crash never leaves half a file. */
+/**
+ * Saves one at a time. Each save goes to a temp file first and then replaces
+ * the real file, so a crash can never leave a half-written file.
+ */
 export function saveData(data: Data): Promise<void> {
   queue = queue.then(async () => {
     await fs.mkdir(dataDir(), { recursive: true })

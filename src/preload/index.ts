@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { LoonieApi } from '../shared/api'
 
+// Only these functions are shared with the app screens. Nothing else from Electron is exposed.
 const api: LoonieApi = {
   load: () => ipcRenderer.invoke('data:load'),
   save: (data) => ipcRenderer.invoke('data:save', data),

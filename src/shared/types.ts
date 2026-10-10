@@ -1,6 +1,6 @@
 export type ThemeSetting = 'system' | 'light' | 'dark'
 
-/** A kind of account. Liabilities (credit cards) count against net worth. */
+/** A kind of account. Debts like credit cards lower your net worth. */
 export interface AccountType {
   id: string
   name: string
@@ -12,13 +12,13 @@ export interface Account {
   id: string
   name: string
   typeId: string
-  /** Current balance. For credit cards: the amount used. */
+  /** Current balance. For a credit card, this is the amount you owe. */
   balance: number
-  /** Credit cards only */
+  /** Only used for credit cards. */
   creditLimit?: number
-  /** Credit cards only: day of month (1-31) */
+  /** Only used for credit cards. Day of the month, 1 to 31. */
   statementDay?: number
-  /** Credit cards only: day of month (1-31) */
+  /** Only used for credit cards. Day of the month, 1 to 31. */
   dueDay?: number
   updatedAt: string
 }
@@ -39,7 +39,7 @@ export interface Bill {
   id: string
   name: string
   amount: number
-  /** Day of month (1-31) */
+  /** Day of the month, 1 to 31. */
   dueDay: number
   kind: BillKind
 }
@@ -53,7 +53,7 @@ export interface Expense {
   id: string
   amount: number
   categoryId: string
-  /** YYYY-MM-DD */
+  /** A date like 2026-10-11. */
   date: string
   note?: string
 }
@@ -63,23 +63,23 @@ export interface Goal {
   name: string
   target: number
   saved: number
-  /** Amount already saved when the goal was created, for judging pace */
+  /** How much was already saved when the goal was made. Used to check if you're on track. */
   startSaved?: number
-  /** YYYY-MM-DD */
+  /** A date like 2026-10-11. */
   targetDate: string
-  /** YYYY-MM-DD */
+  /** A date like 2026-10-11. */
   createdAt: string
 }
 
 export interface Settings {
   theme: ThemeSetting
   launchAtLogin: boolean
-  /** YYYY-MM of the last completed monthly check-in */
+  /** The month of the last finished check-in, like 2026-10. */
   lastCheckIn?: string
-  /** Dashboard "Plan ahead": the chosen period id, and the date when it's "custom" */
+  /** The period picked in "Plan ahead" on the dashboard, and the date if you chose your own. */
   planPeriod?: string
   planCustomDate?: string
-  /** Investments estimate: expected yearly return, e.g. 0.05 */
+  /** Yearly return used for the investment estimate. 0.05 means 5%. */
   expectedReturn?: number
 }
 
@@ -101,27 +101,27 @@ export interface Data {
 /** A monthly amount you plan to invest, with a reminder on the day. */
 export interface ContributionPlan {
   amount: number
-  /** Day of month (1-31) */
+  /** Day of the month, 1 to 31. */
   day: number
-  /** Cash account the money comes out of */
+  /** The cash account the money is taken from. */
   fromAccountId?: string
-  /** YYYY-MM of the last month confirmed or skipped */
+  /** The last month you confirmed or skipped, like 2026-10. */
   lastHandled?: string
-  /** YYYY-MM-DD: "remind me later" hides the prompt until this day */
+  /** After "Later", the prompt stays hidden until this date. */
   snoozedUntil?: string
 }
 
 /**
- * Tracking on top of an account (e.g. a TFSA). The account's balance is the
- * current value, so net worth never counts the investment twice.
+ * An investment is linked to one account, like a TFSA.
+ * The account balance is its value, so net worth counts it only once.
  */
 export interface Investment {
   id: string
   accountId: string
-  /** Amount already put in before tracking started */
+  /** Money you had already put in before you started using Loonie. */
   startingInvested: number
   plan?: ContributionPlan
-  /** YYYY-MM-DD */
+  /** A date like 2026-10-11. */
   createdAt: string
 }
 
@@ -129,7 +129,7 @@ export interface Contribution {
   id: string
   investmentId: string
   amount: number
-  /** YYYY-MM-DD */
+  /** A date like 2026-10-11. */
   date: string
   fromAccountId?: string
 }
@@ -137,7 +137,7 @@ export interface Contribution {
 /** The value of an investment on a day, for the growth chart. */
 export interface ValueSnapshot {
   investmentId: string
-  /** YYYY-MM-DD */
+  /** A date like 2026-10-11. */
   date: string
   value: number
 }
@@ -150,10 +150,10 @@ export interface Income {
   id: string
   source: IncomeSource
   amount: number
-  /** YYYY-MM-DD: when it arrived, or when it's expected */
+  /** The date it arrived, or the date you expect it. */
   date: string
   status: 'received' | 'expected'
-  /** Expected income only: when marked received, schedule the next one this many months later */
+  /** For expected income. When you mark it received, the next one is added this many months later. */
   repeatMonths?: number
   note?: string
 }
@@ -169,7 +169,7 @@ const BUILT_IN_TYPES: AccountType[] = [
   { id: 'student-loan', name: 'Student loan', kind: 'liability', builtIn: true }
 ]
 
-/** Account types counted as spendable cash when working out how long money lasts. */
+/** Account types that count as money you can spend. */
 export const CASH_TYPE_IDS = ['chequing', 'savings', 'cash']
 
 export function defaultData(): Data {
@@ -198,11 +198,11 @@ export function defaultData(): Data {
   }
 }
 
-/** Fill in anything missing from an older or partial data file. */
+/** Adds anything missing when loading a data file from an older version. */
 export function normalizeData(raw: Partial<Data>): Data {
   const base = defaultData()
   const types = raw.accountTypes ?? base.accountTypes
-  // Built-in types added in later versions (e.g. Student loan) appear for existing users too
+  // New built-in types, like Student loan, are added for people who already use the app
   const missing = BUILT_IN_TYPES.filter((t) => !types.some((x) => x.id === t.id)).map((t) => ({ ...t }))
   return {
     ...base,

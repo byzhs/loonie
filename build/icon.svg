@@ -22,7 +22,7 @@
   <circle cx="256" cy="256" r="204" fill="url(#face)"/>
   <circle cx="256" cy="256" r="204" fill="none" stroke="#6e4c12" stroke-opacity="0.45" stroke-width="5"/>
   <circle cx="256" cy="256" r="222" fill="none" stroke="#fff6d8" stroke-opacity="0.35" stroke-width="3"/>
-  <!-- engraved L, centred on its visual mass: light edge below-right, dark letter on top -->
+  <!-- engraved L: a light edge underneath, the dark letter on top -->
   <path d="M198 152h38v154h80v38H198z" fill="#fff3c8" fill-opacity="0.5" transform="translate(3 3)" stroke="#fff3c8" stroke-opacity="0.5" stroke-width="6" stroke-linejoin="round"/>
   <path d="M198 152h38v154h80v38H198z" fill="url(#letter)" stroke="url(#letter)" stroke-width="6" stroke-linejoin="round"/>
 </svg>

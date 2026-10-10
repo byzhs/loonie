@@ -18,7 +18,7 @@ export function totals(data: Data): { assets: number; debts: number; netWorth: n
   return { assets, debts, netWorth: assets - debts }
 }
 
-/** Account types that have at least one account, in the user's type order. */
+/** Groups accounts by type. Types with no accounts are left out. */
 export function groupByType(data: Data): { type: AccountType; accounts: Account[]; total: number }[] {
   return data.accountTypes
     .map((type) => {
@@ -31,7 +31,7 @@ export function groupByType(data: Data): { type: AccountType; accounts: Account[
 export const creditCards = (data: Data): Account[] =>
   data.accounts.filter((a) => a.typeId === 'credit')
 
-/** Amount used ÷ limit, or null when no limit is set. */
+/** How much of the card limit is used, from 0 to 1. Null if there's no limit. */
 export function utilization(card: Account): number | null {
   if (!card.creditLimit) return null
   return Math.max(0, card.balance) / card.creditLimit

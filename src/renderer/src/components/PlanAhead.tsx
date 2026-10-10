@@ -19,7 +19,10 @@ function duration(days: number): string {
   return `${Math.round(days / 30.44)} months`
 }
 
-/** "How much is left after bills until …": cash now + expected income − bills in the period. */
+/**
+ * Shows how much is left for everyday spending until a date you pick:
+ * money now + income on the way − bills and planned investing.
+ */
 export function PlanAhead({ onNavigate }: { onNavigate: (page: PageId) => void }) {
   const { data, update } = useStore()
   if (!data.accounts.some((a) => CASH_TYPE_IDS.includes(a.typeId))) return null

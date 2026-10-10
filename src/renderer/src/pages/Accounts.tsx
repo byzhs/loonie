@@ -103,7 +103,7 @@ export function Accounts() {
   )
 }
 
-/** Parse an optional day-of-month field. Empty → undefined, invalid → NaN. */
+/** Reads a day-of-month box. Empty means not set; anything outside 1 to 31 is invalid. */
 function parseDay(value: string): number | undefined {
   if (value.trim() === '') return undefined
   const n = Number(value)

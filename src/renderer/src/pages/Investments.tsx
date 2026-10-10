@@ -222,7 +222,7 @@ export function ContributionForm({
   investment: Investment
   title: string
   defaultAmount?: number
-  /** Custom save (e.g. confirming a planned contribution); defaults to a one-off contribution */
+  /** Optional custom save, used when confirming a planned contribution. */
   onSave?: (c: { amount: number; date: string; fromAccountId?: string }) => void
   onClose: () => void
 }) {
@@ -479,7 +479,7 @@ function InvestmentForm({ investment, onClose }: { investment?: Investment; onCl
   )
 }
 
-/** 5-month ESTIMATE using the monthly plan and an adjustable expected return. */
+/** A 5-month estimate using your monthly plan and an expected return you can change. */
 function Estimate() {
   const { data, update } = useStore()
   const [scope, setScope] = useState('all')

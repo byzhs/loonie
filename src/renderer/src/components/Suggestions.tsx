@@ -6,7 +6,10 @@ import { Icon } from './Icon'
 
 const MAX_SHOWN = 4
 
-/** Most urgent tip from each area first (cards, spending, goals…), then the rest, so one area can't crowd out the others. */
+/**
+ * Shows the most urgent tip from each area first, then the rest.
+ * This way credit card tips can't hide everything else.
+ */
 function spreadAcrossAreas(tips: Suggestion[]): Suggestion[] {
   const seen = new Set<PageId>()
   const firsts: Suggestion[] = []

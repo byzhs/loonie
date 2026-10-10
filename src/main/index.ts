@@ -4,7 +4,7 @@ import type { Data, ThemeSetting } from '../shared/types'
 import { showCheckInReminder, startCheckInReminders } from './checkin'
 import { dataDir, loadData, saveData } from './store'
 
-// Started by Windows at sign-in: open minimized instead of in your face
+// When Windows starts Loonie at sign-in, open it minimized
 const startHidden = process.argv.includes('--hidden')
 
 let mainWindow: BrowserWindow | null = null
@@ -19,7 +19,7 @@ function createWindow(): BrowserWindow {
     title: 'Loonie',
     autoHideMenuBar: true,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#151513' : '#f7f6f3',
-    // The installed app uses the icon embedded in Loonie.exe; in development, use the source PNG
+    // The installed app uses the icon inside Loonie.exe. In development we load the PNG.
     ...(app.isPackaged ? {} : { icon: join(app.getAppPath(), 'build/icon.png') }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -47,6 +47,7 @@ function createWindow(): BrowserWindow {
   return win
 }
 
+// Messages the app screens can send to this process
 ipcMain.handle('data:load', () => loadData())
 ipcMain.handle('data:save', (_e, data: Data) => saveData(data))
 ipcMain.handle('theme:set', (_e, theme: ThemeSetting) => {
@@ -58,7 +59,7 @@ ipcMain.handle('app:set-launch-at-login', (_e, enabled: boolean) => {
 })
 ipcMain.handle('checkin:preview-reminder', () => showCheckInReminder(() => mainWindow))
 
-// Only one Loonie at a time; a second launch focuses the existing window
+// Allow only one Loonie window. Opening it again brings the first one to the front.
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
@@ -72,7 +73,7 @@ if (!app.requestSingleInstanceLock()) {
   app.setAppUserModelId('com.loonie.app')
 
   app.whenReady().then(async () => {
-    // Apply the saved theme before the window appears to avoid a flash
+    // Set the saved theme before showing the window, so it doesn't flash white
     const data = await loadData()
     nativeTheme.themeSource = data.settings.theme
 

@@ -3,7 +3,7 @@ import { parseDate } from './format'
 
 export type GoalStatus = 'done' | 'overdue' | 'behind' | 'on-track'
 
-/** Monthly contributions left, counting the current month (minimum 1). */
+/** How many monthly payments are left, counting this month. At least 1. */
 export function monthsLeft(goal: Goal, today: Date = new Date()): number {
   const target = parseDate(goal.targetDate)
   const months = (target.getFullYear() - today.getFullYear()) * 12 + (target.getMonth() - today.getMonth())
@@ -20,7 +20,7 @@ export function perMonth(goal: Goal, today: Date = new Date()): number {
 
 export const progress = (goal: Goal): number => (goal.target > 0 ? Math.min(1, goal.saved / goal.target) : 0)
 
-/** Where you'd be today if saving at a steady pace from the start date to the target date. */
+/** How much you'd have today if you saved the same amount every month. */
 export function expectedSaved(goal: Goal, today: Date = new Date()): number {
   const start = parseDate(goal.createdAt).getTime()
   const end = parseDate(goal.targetDate).getTime()

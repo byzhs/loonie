@@ -1,6 +1,6 @@
 import type { Data, ThemeSetting } from './types'
 
-/** The bridge the preload script exposes on `window.loonie`. */
+/** The functions the app screens can call, through `window.loonie`. */
 export interface LoonieApi {
   load(): Promise<Data>
   save(data: Data): Promise<void>
@@ -8,6 +8,6 @@ export interface LoonieApi {
   openDataFolder(): Promise<string>
   setLaunchAtLogin(enabled: boolean): Promise<void>
   previewReminder(): Promise<void>
-  /** Called with a page id when the user clicks a reminder notification. Returns an unsubscribe function. */
+  /** Runs when a notification is clicked, with the page to open. Returns a function that stops listening. */
   onNavigate(callback: (page: string) => void): () => void
 }

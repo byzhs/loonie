@@ -1,6 +1,6 @@
 import type { Category, Data, Expense } from '@shared/types'
 
-/** Shift a YYYY-MM key by n months. */
+/** Moves a month like 2026-10 forward or back by n months. */
 export function addMonths(key: string, n: number): string {
   const [y, m] = key.split('-').map(Number)
   const d = new Date(y, m - 1 + n, 1)
@@ -23,8 +23,8 @@ export const sumOf = (expenses: Expense[]): number => expenses.reduce((s, e) => 
 export const monthTotal = (data: Data, key: string): number => sumOf(expensesIn(data, key))
 
 /**
- * The months used for "average": up to 6 full months before `key`,
- * starting no earlier than the first month you recorded anything.
+ * The months used for the average: up to 6 full months before `key`,
+ * but not before the first month you added an expense.
  */
 export function averageWindow(data: Data, key: string, max = 6): string[] {
   if (data.expenses.length === 0) return []
@@ -42,8 +42,8 @@ export function monthlyAverage(data: Data, key: string): number | null {
 }
 
 /**
- * How far through a month we are (0–1). Past months count as complete, so the
- * current month is compared against the share of the average you'd expect by today.
+ * How far through the month we are, from 0 to 1. Past months count as finished.
+ * This lets us compare this month with what you'd normally have spent by today.
  */
 export function monthProgress(key: string, today: Date = new Date()): number {
   const [y, m] = key.split('-').map(Number)

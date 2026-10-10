@@ -5,28 +5,29 @@ const cadRound = new Intl.NumberFormat('en-CA', {
   maximumFractionDigits: 0
 })
 
-/** $1,234.56 */
+/** Money with cents, like $1,234.56. */
 export const money = (n: number): string => cad.format(n)
 
-/** $1,235 — for headline figures */
+/** Money without cents, like $1,235. Used for big numbers. */
 export const moneyRound = (n: number): string => cadRound.format(n)
 
-/** Parse a user-typed amount like "1,234.50" or "$80". Returns NaN if invalid. */
+/** Reads an amount someone typed, like "1,234.50" or "$80". Returns NaN if it isn't a number. */
 export function parseAmount(value: string): number {
   const cleaned = value.replace(/[$,\s]/g, '')
   if (cleaned === '') return NaN
   return Math.round(Number(cleaned) * 100) / 100
 }
 
-export const percent =(ratio: number): string => `${Math.round(ratio * 100)}%`
+/** A ratio as a whole percent, like 0.25 → 25%. */
+export const percent = (ratio: number): string => `${Math.round(ratio * 100)}%`
 
-/** Parse a YYYY-MM-DD string as a local date (not UTC). */
+/** Turns a date like 2026-10-11 into a Date in local time. */
 export function parseDate(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y, m - 1, d)
 }
 
-/** Today as YYYY-MM-DD in local time. */
+/** Today's date, like 2026-10-11. */
 export function todayIso(): string {
   return toIso(new Date())
 }
@@ -38,7 +39,7 @@ export function toIso(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
-/** Oct 11, 2026 */
+/** A readable date, like Oct 11, 2026. */
 export function formatDate(iso: string): string {
   return parseDate(iso).toLocaleDateString('en-CA', {
     month: 'short',
@@ -47,7 +48,7 @@ export function formatDate(iso: string): string {
   })
 }
 
-/** 1st, 2nd, 3rd, 21st… */
+/** Adds st, nd, rd or th: 1st, 2nd, 3rd, 21st. */
 export function ordinal(n: number): string {
   const s = ['th', 'st', 'nd', 'rd']
   const v = n % 100

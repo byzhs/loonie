@@ -153,7 +153,7 @@ export function Expenses() {
   )
 }
 
-/** Compares spending with the average; for the current month, with the average pace so far. */
+/** Compares spending with the average. For this month, it compares with what's normal by today. */
 function Comparison({ value, expected, partial }: { value: number; expected: number; partial: boolean }) {
   const diff = (value - expected) / expected
   const title = partial ? 'Compared with your usual spending by this point in the month' : undefined
@@ -186,6 +186,7 @@ function QuickAdd({ onAdded }: { onAdded: (e: Expense) => void }) {
     if (!valid) return
     const expense: Expense = { id: newId(), amount: parsed, categoryId, date, note: note.trim() || undefined }
     update((d) => ({ ...d, expenses: [...d.expenses, expense] }))
+    // Keep the category and date, so adding several in a row is quick
     setAmount('')
     setNote('')
     onAdded(expense)

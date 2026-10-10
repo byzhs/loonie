@@ -8,7 +8,7 @@ function daysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate()
 }
 
-/** The given day-of-month in a specific month, clamped (e.g. the 31st in Feb → Feb 28). */
+/** A day in a given month. If the month is too short (like Feb 31), use the last day. */
 export function dayInMonth(year: number, month: number, day: number): Date {
   return new Date(year, month, Math.min(day, daysInMonth(year, month)))
 }
@@ -32,7 +32,7 @@ export function dueLabel(days: number): string {
   return `Due in ${days} days`
 }
 
-/** Tone for a due date: soon (≤7 days) is a warning, very soon (≤3 days) is urgent. */
+/** Colour for a due date: amber within 7 days, red within 3 days. */
 export function dueTone(days: number): 'negative' | 'warning' | '' {
   if (days <= 3) return 'negative'
   if (days <= 7) return 'warning'
@@ -42,7 +42,7 @@ export function dueTone(days: number): 'negative' | 'warning' | '' {
 export const shortDate = (d: Date): string =>
   d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })
 
-/** YYYY-MM for a date */
+/** The month of a date, like 2026-10. */
 export function monthKey(d: Date = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
