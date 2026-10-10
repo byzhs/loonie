@@ -1,4 +1,5 @@
 import type { PageId } from '@/App'
+import { ContributionPrompts } from '@/components/ContributionPrompts'
 import { Icon } from '@/components/Icon'
 import { PlanAhead } from '@/components/PlanAhead'
 import { Suggestions } from '@/components/Suggestions'
@@ -10,6 +11,7 @@ import { monthLabel, monthlyAverage, monthProgress, monthTotal } from '@/lib/exp
 import { money, moneyRound, parseDate, percent } from '@/lib/format'
 import { goalStatus, perMonth, progress, statusLabel, statusTone } from '@/lib/goals'
 import { expectedIncome } from '@/lib/income'
+import { nextPlanDate } from '@/lib/investments'
 import { useStore } from '@/store'
 
 const UPCOMING_DAYS = 14
@@ -55,6 +57,8 @@ export function Dashboard({ onNavigate }: { onNavigate: (page: PageId) => void }
               </button>
             </div>
           )}
+
+          <ContributionPrompts />
 
           <PlanAhead onNavigate={onNavigate} />
 
@@ -190,7 +194,15 @@ function ComingUp({ onNavigate }: NavProps) {
     const date = parseDate(i.date)
     return { id: i.id, name: i.source, detail: 'Expected income', amount: i.amount, date, days: daysUntil(date), page: 'income', incoming: true }
   })
-  const items = [...bills, ...cards, ...income].filter((i) => i.days <= UPCOMING_DAYS).sort((a, b) => a.days - b.days)
+  const investing: DueItem[] = data.investments.flatMap((inv) => {
+    const date = nextPlanDate(inv)
+    if (!date || !inv.plan) return []
+    const name = data.accounts.find((a) => a.id === inv.accountId)?.name ?? 'Investment'
+    return [{ id: inv.id, name, detail: 'Planned investment', amount: inv.plan.amount, date, days: daysUntil(date), page: 'investments' }]
+  })
+  const items = [...bills, ...cards, ...income, ...investing]
+    .filter((i) => i.days <= UPCOMING_DAYS)
+    .sort((a, b) => a.days - b.days)
 
   return (
     <div className="card flush">
@@ -220,8 +232,8 @@ function ComingUp({ onNavigate }: NavProps) {
                   {item.incoming ? '+' : ''}
                   {money(item.amount)}
                 </span>
-                {item.incoming && item.days < 0 ? (
-                  <span className="badge warning">Not marked received</span>
+                {item.days < 0 ? (
+                  <span className="badge warning">{item.incoming ? 'Not marked received' : 'Waiting to confirm'}</span>
                 ) : tone ? (
                   <span className={`badge ${tone}`}>{dueLabel(item.days)}</span>
                 ) : (

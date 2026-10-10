@@ -59,7 +59,8 @@ const paths = {
   sparkle: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />,
   chevronRight: <path d="M9 6l6 6-6 6" />,
   chevronLeft: <path d="M15 6l-6 6 6 6" />,
-  income: <path d="M12 3v12M7 10l5 5 5-5M4 20h16" />,
+  chart: <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />,
+  income:<path d="M12 3v12M7 10l5 5 5-5M4 20h16" />,
   folder:<path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
 } satisfies Record<string, ReactElement>
 

@@ -109,6 +109,15 @@ export function PlanAhead({ onNavigate }: { onNavigate: (page: PageId) => void }
           </span>
           <span>−{money(p.billsTotal)}</span>
         </div>
+        {data.investments.some((i) => i.plan) && (
+          <div className="ledger-row">
+            <span>
+              − Planned investing
+              <small>{p.investing.length > 0 ? detail(p.investing) : 'None in this period'}</small>
+            </span>
+            <span>−{money(p.investingTotal)}</span>
+          </div>
+        )}
         <div className="ledger-row ledger-total">
           <span>= Left for everything else</span>
           <span className={p.left < 0 ? 'negative' : ''}>{money(p.left)}</span>
@@ -118,8 +127,8 @@ export function PlanAhead({ onNavigate }: { onNavigate: (page: PageId) => void }
       <div className="runway-note">
         {p.left < 0 ? (
           <span>
-            <span className="badge negative">Short by {moneyRound(-p.left)}</span> Your bills before{' '}
-            {formatDate(toIso(p.end)).replace(/, \d{4}$/, '')} add up to more than you'll have.
+            <span className="badge negative">Short by {moneyRound(-p.left)}</span> What's going out before{' '}
+            {formatDate(toIso(p.end)).replace(/, \d{4}$/, '')} adds up to more than you'll have.
           </span>
         ) : (
           <span>

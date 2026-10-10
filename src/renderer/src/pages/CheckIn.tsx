@@ -6,9 +6,10 @@ import { monthlyBillsTotal } from '@/lib/bills'
 import { monthKey } from '@/lib/dates'
 import { monthLabel } from '@/lib/expenses'
 import type { Income as IncomeEntry } from '@shared/types'
-import { formatDate, money, moneyRound, ordinal, parseAmount, toIso, todayIso } from '@/lib/format'
+import { formatDate, money, moneyRound, ordinal, parseAmount, toIso } from '@/lib/format'
 import { perMonth } from '@/lib/goals'
 import { expectedIncome, markReceived } from '@/lib/income'
+import { investmentFor, setBalance } from '@/lib/investments'
 import { useStore } from '@/store'
 import { BillForm } from './Bills'
 import { IncomeForm, ReceiveForm } from './Income'
@@ -46,13 +47,13 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
 
   function next() {
     if (current === 'Balances') {
-      update((d) => ({
-        ...d,
-        accounts: d.accounts.map((a) => {
+      // setBalance also records investment values for the growth chart
+      update((d) =>
+        d.accounts.reduce((next, a) => {
           const value = changed(balances[a.id], a.balance)
-          return value === undefined ? a : { ...a, balance: value, updatedAt: todayIso() }
-        })
-      }))
+          return value === undefined ? next : setBalance(next, a.id, value)
+        }, d)
+      )
     } else if (current === 'Bills') {
       update((d) => ({
         ...d,
@@ -163,7 +164,9 @@ export function CheckIn({ onFinish }: { onFinish: () => void }) {
                       {a.name}
                       <span className="subtle"> · {typeOf(data, a)?.name}</span>
                     </span>
-                    <span className="subtle">{isLiability(data, a) ? 'Owed' : 'Balance'}</span>
+                    <span className="subtle">
+                      {isLiability(data, a) ? 'Owed' : investmentFor(data, a.id) ? 'Worth today' : 'Balance'}
+                    </span>
                     <input
                       className="input num"
                       inputMode="decimal"

@@ -4,6 +4,7 @@ import { Icon } from '@/components/Icon'
 import { DeleteButton, EmptyState, Field, Modal, PageHeader } from '@/components/ui'
 import { groupByType, totals } from '@/lib/accounts'
 import { formatDate, money, moneyRound, parseAmount, todayIso } from '@/lib/format'
+import { investmentFor, recordSnapshot } from '@/lib/investments'
 import { newId, useStore } from '@/store'
 
 export function Accounts() {
@@ -150,15 +151,29 @@ export function AccountForm({
       dueDay: isCard ? due : undefined,
       updatedAt: todayIso()
     }
-    update((d) => ({
-      ...d,
-      accounts: account ? d.accounts.map((a) => (a.id === account.id ? saved : a)) : [...d.accounts, saved]
-    }))
+    update((d) => {
+      const next = {
+        ...d,
+        accounts: account ? d.accounts.map((a) => (a.id === account.id ? saved : a)) : [...d.accounts, saved]
+      }
+      // A new balance for a tracked investment also goes into its growth history
+      return account && account.balance !== saved.balance ? recordSnapshot(next, saved.id, saved.balance) : next
+    })
     onClose()
   }
 
   function remove() {
-    update((d) => ({ ...d, accounts: d.accounts.filter((a) => a.id !== account!.id) }))
+    update((d) => {
+      // Deleting the account also stops tracking it as an investment
+      const inv = investmentFor(d, account!.id)
+      return {
+        ...d,
+        accounts: d.accounts.filter((a) => a.id !== account!.id),
+        investments: d.investments.filter((i) => i.id !== inv?.id),
+        contributions: d.contributions.filter((c) => c.investmentId !== inv?.id),
+        valueHistory: d.valueHistory.filter((s) => s.investmentId !== inv?.id)
+      }
+    })
     onClose()
   }
 

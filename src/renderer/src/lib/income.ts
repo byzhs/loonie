@@ -124,7 +124,9 @@ export function runway(data: Data, today: Date = new Date()): Runway | null {
     }
   }
 
-  const monthlyBills = monthlyBillsTotal(data)
+  // Planned investment contributions leave spendable cash just like bills
+  const monthlyBills =
+    monthlyBillsTotal(data) + data.investments.reduce((s, i) => s + (i.plan?.amount ?? 0), 0)
   const dailyBurn = (monthlySpending + monthlyBills) / DAYS_PER_MONTH
   const available = availableCash(data)
   const incomes = incomeEvents(data, today)

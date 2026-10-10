@@ -8,6 +8,6 @@ export interface LoonieApi {
   openDataFolder(): Promise<string>
   setLaunchAtLogin(enabled: boolean): Promise<void>
   previewReminder(): Promise<void>
-  /** Called when the user clicks the check-in notification. Returns an unsubscribe function. */
-  onOpenCheckIn(callback: () => void): () => void
+  /** Called with a page id when the user clicks a reminder notification. Returns an unsubscribe function. */
+  onNavigate(callback: (page: string) => void): () => void
 }

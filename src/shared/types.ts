@@ -79,6 +79,8 @@ export interface Settings {
   /** Dashboard "Plan ahead": the chosen period id, and the date when it's "custom" */
   planPeriod?: string
   planCustomDate?: string
+  /** Investments estimate: expected yearly return, e.g. 0.05 */
+  expectedReturn?: number
 }
 
 export interface Data {
@@ -90,7 +92,54 @@ export interface Data {
   expenses: Expense[]
   income: Income[]
   goals: Goal[]
+  investments: Investment[]
+  contributions: Contribution[]
+  valueHistory: ValueSnapshot[]
   settings: Settings
+}
+
+/** A monthly amount you plan to invest, with a reminder on the day. */
+export interface ContributionPlan {
+  amount: number
+  /** Day of month (1-31) */
+  day: number
+  /** Cash account the money comes out of */
+  fromAccountId?: string
+  /** YYYY-MM of the last month confirmed or skipped */
+  lastHandled?: string
+  /** YYYY-MM-DD: "remind me later" hides the prompt until this day */
+  snoozedUntil?: string
+}
+
+/**
+ * Tracking on top of an account (e.g. a TFSA). The account's balance is the
+ * current value, so net worth never counts the investment twice.
+ */
+export interface Investment {
+  id: string
+  accountId: string
+  /** Amount already put in before tracking started */
+  startingInvested: number
+  plan?: ContributionPlan
+  /** YYYY-MM-DD */
+  createdAt: string
+}
+
+export interface Contribution {
+  id: string
+  investmentId: string
+  amount: number
+  /** YYYY-MM-DD */
+  date: string
+  fromAccountId?: string
+}
+
+/** The value of an investment on a day, for the growth chart. */
+export interface ValueSnapshot {
+  investmentId: string
+  /** YYYY-MM-DD */
+  date: string
+  value: number
 }
 
 export const INCOME_SOURCES = ['OSAP', 'Job', 'Family', 'Scholarship', 'Other'] as const
@@ -142,6 +191,9 @@ export function defaultData(): Data {
     expenses: [],
     income: [],
     goals: [],
+    investments: [],
+    contributions: [],
+    valueHistory: [],
     settings: { theme: 'system', launchAtLogin: false }
   }
 }

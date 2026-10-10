@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Coin } from './components/Coin'
 import { Icon, type IconName } from './components/Icon'
+import { dueContributions } from '@shared/investments'
 import { creditCards } from './lib/accounts'
 import { daysUntil, monthKey, nextOccurrence } from './lib/dates'
 import { Accounts } from './pages/Accounts'
@@ -11,6 +12,7 @@ import { Dashboard } from './pages/Dashboard'
 import { Expenses } from './pages/Expenses'
 import { Goals } from './pages/Goals'
 import { Income } from './pages/Income'
+import { Investments } from './pages/Investments'
 import { Settings } from './pages/Settings'
 import { DataProvider, useStore } from './store'
 
@@ -21,6 +23,7 @@ export type PageId =
   | 'bills'
   | 'expenses'
   | 'income'
+  | 'investments'
   | 'goals'
   | 'checkin'
   | 'settings'
@@ -32,6 +35,7 @@ const nav: { id: PageId; label: string; icon: IconName }[] = [
   { id: 'bills', label: 'Bills', icon: 'receipt' },
   { id: 'expenses', label: 'Expenses', icon: 'bag' },
   { id: 'income', label: 'Income', icon: 'income' },
+  { id: 'investments', label: 'Investments', icon: 'chart' },
   { id: 'goals', label: 'Goals', icon: 'target' },
   { id: 'checkin', label: 'Check-in', icon: 'calendar' }
 ]
@@ -45,8 +49,14 @@ function Shell() {
     void window.loonie.setTheme(data.settings.theme)
   }, [data.settings.theme])
 
-  // Clicking the monthly reminder notification opens the check-in
-  useEffect(() => window.loonie.onOpenCheckIn(() => setPage('checkin')), [])
+  // Clicking a reminder notification opens the page it's about
+  useEffect(
+    () =>
+      window.loonie.onNavigate((target) => {
+        if (nav.some((n) => n.id === target)) setPage(target as PageId)
+      }),
+    []
+  )
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 })
@@ -58,6 +68,7 @@ function Shell() {
     attention.add('cards')
   }
   if (data.settings.lastCheckIn !== monthKey()) attention.add('checkin')
+  if (dueContributions(data).length > 0) attention.add('investments')
 
   const navButton = ({ id, label, icon }: { id: PageId; label: string; icon: IconName }) => (
     <button
@@ -90,6 +101,7 @@ function Shell() {
         {page === 'bills' && <Bills />}
         {page === 'expenses' && <Expenses />}
         {page === 'income' && <Income />}
+        {page === 'investments' && <Investments />}
         {page === 'goals' && <Goals />}
         {page === 'checkin' && <CheckIn onFinish={() => setPage('dashboard')} />}
         {page === 'settings' && <Settings />}

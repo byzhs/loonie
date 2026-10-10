@@ -1,4 +1,5 @@
 import type { Data } from '@shared/types'
+import { monthKeyOf, planDate } from '@shared/investments'
 import { dayInMonth, daysUntil } from './dates'
 import { availableCash, incomeEvents, runway } from './income'
 
@@ -19,6 +20,9 @@ export interface Plan {
   incomeTotal: number
   bills: PlanLine[]
   billsTotal: number
+  /** Planned investment contributions */
+  investing: PlanLine[]
+  investingTotal: number
   /** What's left for everyday spending after bills, counting expected income */
   left: number
   perWeek: number
@@ -64,12 +68,28 @@ export function plan(data: Data, end: Date, today: Date = new Date()): Plan {
     .filter((e) => e.date < stop)
     .map((e) => ({ label: e.income.source, amount: e.income.amount }))
 
+  // Planned investment contributions; this month's counts until it's confirmed or skipped
+  const investItems: { label: string; amount: number }[] = []
+  for (const inv of data.investments) {
+    const p = inv.plan
+    if (!p) continue
+    const label = data.accounts.find((a) => a.id === inv.accountId)?.name ?? 'Investment'
+    for (let k = 0; ; k++) {
+      const date = planDate(p.day, start.getFullYear(), start.getMonth() + k)
+      if (date >= stop) break
+      if (k === 0 && p.lastHandled === monthKeyOf(start)) continue
+      if (date >= start || k === 0) investItems.push({ label, amount: p.amount })
+    }
+  }
+
   const available = availableCash(data)
   const income = group(incomeItems)
   const bills = group(billItems)
+  const investing = group(investItems)
   const incomeTotal = income.reduce((s, l) => s + l.total, 0)
   const billsTotal = bills.reduce((s, l) => s + l.total, 0)
-  const left = available + incomeTotal - billsTotal
+  const investingTotal = investing.reduce((s, l) => s + l.total, 0)
+  const left = available + incomeTotal - billsTotal - investingTotal
   const r = runway(data, today)
   const usualTotal = r && r.basis !== 'bills-only' ? (r.monthlySpending * days) / DAYS_PER_MONTH : null
 
@@ -81,6 +101,8 @@ export function plan(data: Data, end: Date, today: Date = new Date()): Plan {
     incomeTotal,
     bills,
     billsTotal,
+    investing,
+    investingTotal,
     left,
     perWeek: days > 0 ? (left / days) * 7 : left,
     perMonth: days > 0 ? (left / days) * DAYS_PER_MONTH : left,
