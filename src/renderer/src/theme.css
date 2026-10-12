@@ -310,6 +310,8 @@ textarea {
 
 .list-row .actions {
   display: flex;
+  justify-content: flex-end;
+  min-width: 32px;
   gap: 2px;
   opacity: 0;
   transition: opacity 0.12s;
@@ -562,11 +564,33 @@ select.input {
 }
 
 /* ---------- Expenses ---------- */
+/* Wraps onto a second line when there isn't room for everything */
 .quick-add {
-  display: grid;
-  grid-template-columns: 120px 1fr 150px 1.4fr auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   padding: 12px;
+}
+
+.quick-add > input.num {
+  flex: 0 0 110px;
+}
+
+.quick-add > select[aria-label='Category'] {
+  flex: 1 1 200px;
+}
+
+.quick-add > input[type='date'] {
+  flex: 0 0 150px;
+}
+
+.quick-add > input[aria-label='Note'] {
+  flex: 2 1 420px;
+}
+
+.quick-add > select[aria-label='Paid with'] {
+  flex: 1 1 190px;
 }
 
 .month-nav {
@@ -696,6 +720,89 @@ select.input {
 .bar-col.selected .bar-label {
   color: var(--text);
   font-weight: 500;
+}
+
+/* ---------- Info tip ---------- */
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.info-tip-button {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  cursor: help;
+}
+
+.info-tip-button:hover {
+  color: var(--text);
+}
+
+.info-tip-bubble {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 5;
+  width: 240px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.12s;
+}
+
+.info-tip:hover .info-tip-bubble,
+.info-tip-button:focus-visible + .info-tip-bubble {
+  opacity: 1;
+}
+
+/* ---------- Transactions ---------- */
+.txn-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.txn-day {
+  padding: 10px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.txn-day:first-child {
+  border-top: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.txn-day + .list-row {
+  border-top: 0;
+}
+
+.txn-amount {
+  min-width: 100px;
+  text-align: right;
 }
 
 /* ---------- Goals ---------- */
@@ -929,6 +1036,10 @@ select.input {
 .tip-icon.positive {
   background: var(--positive-soft);
   color: var(--positive);
+}
+.tip-icon.neutral {
+  background: var(--surface-2);
+  color: var(--text-2);
 }
 
 /* ---------- Dashboard ---------- */

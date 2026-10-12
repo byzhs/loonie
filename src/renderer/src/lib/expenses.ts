@@ -18,7 +18,8 @@ export function monthLabel(key: string, style: 'long' | 'short' = 'long'): strin
 export const expensesIn = (data: Data, key: string): Expense[] =>
   data.expenses.filter((e) => e.date.startsWith(key))
 
-export const sumOf = (expenses: Expense[]): number => expenses.reduce((s, e) => s + e.amount, 0)
+// Refunds count as negative, so they lower the total
+export const sumOf = (expenses: Expense[]): number => expenses.reduce((s, e) => s + (e.refund ? -e.amount : e.amount), 0)
 
 export const monthTotal = (data: Data, key: string): number => sumOf(expensesIn(data, key))
 

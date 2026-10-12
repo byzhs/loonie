@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 
 /** A pop-up window. It closes with Esc or by clicking outside it. */
@@ -47,6 +47,21 @@ export function Field({
       {children}
       {hint && <small className="hint">{hint}</small>}
     </label>
+  )
+}
+
+/** A small "i" that shows a short explanation when you hover over it or tab to it. */
+export function InfoTip({ text }: { text: string }) {
+  const id = useId()
+  return (
+    <span className="info-tip">
+      <button type="button" className="info-tip-button" aria-label="More info" aria-describedby={id}>
+        <Icon name="info" size={14} />
+      </button>
+      <span role="tooltip" id={id} className="info-tip-bubble">
+        {text}
+      </span>
+    </span>
   )
 }
 

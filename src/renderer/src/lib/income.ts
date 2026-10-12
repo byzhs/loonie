@@ -16,7 +16,8 @@ export const receivedIncome = (data: Data): Income[] =>
 /** Spendable cash: chequing, savings and cash, minus what's owed on credit cards. */
 export function availableCash(data: Data): number {
   const cash = data.accounts.filter((a) => CASH_TYPE_IDS.includes(a.typeId)).reduce((s, a) => s + a.balance, 0)
-  const cards = creditCards(data).reduce((s, c) => s + Math.max(0, c.balance), 0)
+  // A card with a credit (negative balance) adds to this, because it pays for your next purchases
+  const cards = creditCards(data).reduce((s, c) => s + c.balance, 0)
   return cash - cards
 }
 
@@ -32,7 +33,14 @@ export function addMonthsIso(iso: string, months: number): string {
 export function markReceived(data: Data, id: string, actual: { amount: number; date: string; accountId?: string }): Data {
   const item = data.income.find((i) => i.id === id)
   if (!item) return data
-  const received: Income = { ...item, amount: actual.amount, date: actual.date, status: 'received', repeatMonths: undefined }
+  const received: Income = {
+    ...item,
+    amount: actual.amount,
+    date: actual.date,
+    status: 'received',
+    repeatMonths: undefined,
+    accountId: actual.accountId
+  }
   const next: Income[] = item.repeatMonths
     ? [{ ...item, id: crypto.randomUUID(), date: addMonthsIso(item.date, item.repeatMonths), status: 'expected' }]
     : []

@@ -14,10 +14,12 @@ import { Goals } from './pages/Goals'
 import { Income } from './pages/Income'
 import { Investments } from './pages/Investments'
 import { Settings } from './pages/Settings'
+import { Transactions } from './pages/Transactions'
 import { DataProvider, useStore } from './store'
 
 export type PageId =
   | 'dashboard'
+  | 'transactions'
   | 'accounts'
   | 'cards'
   | 'bills'
@@ -31,6 +33,7 @@ export type PageId =
 // Sidebar pages, in order
 const nav: { id: PageId; label: string; icon: IconName }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+  { id: 'transactions', label: 'Transactions', icon: 'list' },
   { id: 'accounts', label: 'Accounts', icon: 'wallet' },
   { id: 'cards', label: 'Credit cards', icon: 'card' },
   { id: 'bills', label: 'Bills', icon: 'receipt' },
@@ -97,6 +100,7 @@ function Shell() {
       </nav>
       <main className="main" ref={mainRef}>
         {page === 'dashboard' && <Dashboard onNavigate={setPage} />}
+        {page === 'transactions' && <Transactions />}
         {page === 'accounts' && <Accounts />}
         {page === 'cards' && <Cards />}
         {page === 'bills' && <Bills />}

@@ -2,14 +2,16 @@ import { useState, type FormEvent } from 'react'
 import { BILL_KINDS, type Bill, type BillKind } from '@shared/types'
 import { Icon } from '@/components/Icon'
 import { DeleteButton, EmptyState, Field, Modal, PageHeader } from '@/components/ui'
-import { monthlyBillsTotal, upcomingBills } from '@/lib/bills'
-import { dueLabel, dueTone, shortDate } from '@/lib/dates'
-import { money, moneyRound, ordinal, parseAmount } from '@/lib/format'
+import { billPaidIn, payBill, payingAccounts } from '@/lib/accounts'
+import { lastBillAccount, monthlyBillsTotal, upcomingBills } from '@/lib/bills'
+import { dueLabel, dueTone, monthKey, shortDate } from '@/lib/dates'
+import { formatDate, money, moneyRound, ordinal, parseAmount, todayIso } from '@/lib/format'
 import { newId, useStore } from '@/store'
 
 export function Bills() {
   const { data } = useStore()
   const [editing, setEditing] = useState<Bill | 'new' | null>(null)
+  const [paying, setPaying] = useState<Bill | null>(null)
   const upcoming = upcomingBills(data)
   const total = monthlyBillsTotal(data)
   const dueThisWeek = upcoming.filter((u) => u.days <= 7)
@@ -75,22 +77,32 @@ export function Bills() {
           <div className="card flush">
             {upcoming.map(({ bill, date, days }) => {
               const tone = dueTone(days)
+              const paid = billPaidIn(data, bill.id, monthKey())
               return (
                 <div className="list-row" key={bill.id}>
                   <div className="grow">
                     <h3>{bill.name}</h3>
                     <p className="subtle">
                       {bill.kind} · on the {ordinal(bill.dueDay)}
+                      {!paid && ` · next ${shortDate(date)}`}
                     </p>
                   </div>
-                  {tone ? (
+                  {paid ? (
+                    <span className="badge positive">
+                      <Icon name="check" size={13} />
+                      Paid {formatDate(paid.date).replace(/, \d{4}$/, '')}
+                    </span>
+                  ) : tone ? (
                     <span className={`badge ${tone}`}>{dueLabel(days)}</span>
-                  ) : (
-                    <span className="subtle">{shortDate(date)}</span>
-                  )}
+                  ) : null}
                   <span className="num" style={{ minWidth: 90, textAlign: 'right' }}>
                     {money(bill.amount)}
                   </span>
+                  {!paid && (
+                    <button className="btn" onClick={() => setPaying(bill)}>
+                      Mark paid
+                    </button>
+                  )}
                   <div className="actions">
                     <button className="icon-btn" aria-label={`Edit ${bill.name}`} onClick={() => setEditing(bill)}>
                       <Icon name="pencil" size={16} />
@@ -104,7 +116,59 @@ export function Bills() {
       )}
 
       {editing && <BillForm bill={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
+      {paying && <PayBillForm bill={paying} onClose={() => setPaying(null)} />}
     </div>
+  )
+}
+
+function PayBillForm({ bill, onClose }: { bill: Bill; onClose: () => void }) {
+  const { data, update } = useStore()
+  const paying = payingAccounts(data)
+  const [amount, setAmount] = useState(bill.amount.toFixed(2))
+  const [date, setDate] = useState(todayIso())
+  // Use the same account as last time this bill was paid
+  const [accountId, setAccountId] = useState(lastBillAccount(data, bill.id) ?? '')
+  const value = parseAmount(amount)
+  const valid = !Number.isNaN(value) && value > 0 && date !== ''
+
+  function save(e: FormEvent) {
+    e.preventDefault()
+    if (!valid) return
+    update((d) => payBill(d, bill.id, { amount: value, date, accountId: accountId || undefined }))
+    onClose()
+  }
+
+  return (
+    <Modal title={`Pay ${bill.name}`} onClose={onClose}>
+      <form className="form" onSubmit={save}>
+        <div className="form-row">
+          <Field label="Amount paid">
+            <input className="input num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
+          </Field>
+          <Field label="Date">
+            <input className="input" type="date" value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} />
+          </Field>
+        </div>
+        <Field label="Paid with" hint="On a card, you'll owe more. From a bank account, the balance goes down.">
+          <select className="input" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+            <option value="">Don't change any balance</option>
+            {paying.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <div className="form-actions">
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="btn primary" disabled={!valid}>
+            Mark paid
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 

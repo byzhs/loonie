@@ -20,6 +20,8 @@ export interface Account {
   statementDay?: number
   /** Only used for credit cards. Day of the month, 1 to 31. */
   dueDay?: number
+  /** Old way of saving a card payment. Now moved into `cardPayments` when the data loads. */
+  lastPayment?: { amount: number; date: string }
   updatedAt: string
 }
 
@@ -56,6 +58,10 @@ export interface Expense {
   /** A date like 2026-10-11. */
   date: string
   note?: string
+  /** The account you paid with. Its balance changed when the expense was added. */
+  accountId?: string
+  /** True when money came back, like a refund. It lowers your spending instead of adding to it. */
+  refund?: boolean
 }
 
 export interface Goal {
@@ -81,6 +87,8 @@ export interface Settings {
   planCustomDate?: string
   /** Yearly return used for the investment estimate. 0.05 means 5%. */
   expectedReturn?: number
+  /** The "Paid with" account picked last time, so quick add remembers it. */
+  lastPaidWith?: string
 }
 
 export interface Data {
@@ -95,7 +103,31 @@ export interface Data {
   investments: Investment[]
   contributions: Contribution[]
   valueHistory: ValueSnapshot[]
+  cardPayments: CardPayment[]
+  billPayments: BillPayment[]
   settings: Settings
+}
+
+/** Money you paid toward a credit card. */
+export interface CardPayment {
+  id: string
+  cardId: string
+  amount: number
+  /** A date like 2026-10-11. */
+  date: string
+  /** The account the money came from. */
+  fromAccountId?: string
+}
+
+/** A bill you marked as paid. */
+export interface BillPayment {
+  id: string
+  billId: string
+  amount: number
+  /** A date like 2026-10-11. */
+  date: string
+  /** The account or card you paid it with. */
+  accountId?: string
 }
 
 /** A monthly amount you plan to invest, with a reminder on the day. */
@@ -156,6 +188,8 @@ export interface Income {
   /** For expected income. When you mark it received, the next one is added this many months later. */
   repeatMonths?: number
   note?: string
+  /** The account the money went into, if you picked one. */
+  accountId?: string
 }
 
 const BUILT_IN_TYPES: AccountType[] = [
@@ -194,6 +228,8 @@ export function defaultData(): Data {
     investments: [],
     contributions: [],
     valueHistory: [],
+    cardPayments: [],
+    billPayments: [],
     settings: { theme: 'system', launchAtLogin: false }
   }
 }
@@ -204,11 +240,24 @@ export function normalizeData(raw: Partial<Data>): Data {
   const types = raw.accountTypes ?? base.accountTypes
   // New built-in types, like Student loan, are added for people who already use the app
   const missing = BUILT_IN_TYPES.filter((t) => !types.some((x) => x.id === t.id)).map((t) => ({ ...t }))
+
+  // Card payments used to be saved only as "last payment" on the card. Move them into the list.
+  const cardPayments = raw.cardPayments ?? []
+  const accounts = (raw.accounts ?? []).map((a) => {
+    if (!a.lastPayment) return a
+    const known = cardPayments.some((p) => p.cardId === a.id && p.date === a.lastPayment!.date)
+    if (!known) cardPayments.push({ id: `moved-${a.id}`, cardId: a.id, ...a.lastPayment })
+    const { lastPayment: _old, ...rest } = a
+    return rest
+  })
+
   return {
     ...base,
     ...raw,
     version: 1,
     accountTypes: [...types, ...missing],
+    accounts,
+    cardPayments,
     settings: { ...base.settings, ...raw.settings }
   }
 }

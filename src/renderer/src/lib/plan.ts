@@ -1,5 +1,6 @@
 import type { Data } from '@shared/types'
 import { monthKeyOf, planDate } from '@shared/investments'
+import { billPaidIn } from './accounts'
 import { dayInMonth, daysUntil } from './dates'
 import { availableCash, incomeEvents, runway } from './income'
 
@@ -60,6 +61,8 @@ export function plan(data: Data, end: Date, today: Date = new Date()): Plan {
     for (let k = 0; ; k++) {
       const date = dayInMonth(start.getFullYear(), start.getMonth() + k, bill.dueDay)
       if (date >= stop) break
+      // Skip this month's bill if it's already marked paid
+      if (k === 0 && billPaidIn(data, bill.id, monthKeyOf(start))) continue
       if (date >= start) billItems.push({ label: bill.name, amount: bill.amount })
     }
   }

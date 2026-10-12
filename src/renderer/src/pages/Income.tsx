@@ -233,7 +233,9 @@ export function IncomeForm({
       date,
       status,
       repeatMonths: status === 'expected' && repeat > 0 ? repeat : undefined,
-      note: note.trim() || undefined
+      note: note.trim() || undefined,
+      // Remember where the money went, so it shows under that account in Transactions
+      accountId: income ? income.accountId : status === 'received' && accountId ? accountId : undefined
     }
     update((d) => {
       const next = { ...d, income: income ? d.income.map((i) => (i.id === income.id ? saved : i)) : [...d.income, saved] }

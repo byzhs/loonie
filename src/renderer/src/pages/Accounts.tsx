@@ -78,10 +78,15 @@ export function Accounts() {
                       <h3>{account.name}</h3>
                       <p className="subtle">Updated {formatDate(account.updatedAt)}</p>
                     </div>
-                    <span className={`num ${type.kind === 'liability' && account.balance > 0 ? 'negative' : ''}`}>
-                      {type.kind === 'liability' && account.balance > 0 ? '−' : ''}
-                      {money(account.balance)}
-                    </span>
+                    {type.kind === 'liability' && account.balance < 0 ? (
+                      // A debt account with a negative balance means you overpaid, so it's a credit
+                      <span className="num positive">{money(-account.balance)} credit</span>
+                    ) : (
+                      <span className={`num ${type.kind === 'liability' && account.balance > 0 ? 'negative' : ''}`}>
+                        {type.kind === 'liability' && account.balance > 0 ? '−' : ''}
+                        {money(account.balance)}
+                      </span>
+                    )}
                     <div className="actions">
                       <button className="icon-btn" aria-label={`Edit ${account.name}`} onClick={() => setEditing(account)}>
                         <Icon name="pencil" size={16} />

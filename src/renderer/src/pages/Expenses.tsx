@@ -2,7 +2,9 @@ import { useRef, useState, type FormEvent } from 'react'
 import type { Expense } from '@shared/types'
 import { Icon } from '@/components/Icon'
 import { EmptyState, Field, Modal, PageHeader } from '@/components/ui'
+import { chargeAccount, payingAccounts } from '@/lib/accounts'
 import { monthKey } from '@/lib/dates'
+import { removeExpense } from '@/lib/transactions'
 import {
   addMonths,
   categoryStats,
@@ -27,6 +29,7 @@ export function Expenses() {
   const average = monthlyAverage(data, month)
   const stats = categoryStats(data, month)
   const categoryName = (id: string) => data.categories.find((c) => c.id === id)?.name ?? 'Uncategorized'
+  const accountName = (id?: string) => (id ? data.accounts.find((a) => a.id === id)?.name : undefined)
 
   return (
     <div className="page">
@@ -133,12 +136,18 @@ export function Expenses() {
                 <span>{categoryName(e.categoryId)}</span>
                 {e.note && <span className="subtle"> · {e.note}</span>}
               </div>
-              <span className="num">{money(e.amount)}</span>
+              {e.refund && <span className="badge positive">Refund</span>}
+              {accountName(e.accountId) && <span className="badge">{accountName(e.accountId)}</span>}
+              <span className={`num ${e.refund ? 'positive' : ''}`}>
+                {e.refund ? '+' : ''}
+                {money(e.amount)}
+              </span>
               <div className="actions">
                 <button
                   className="icon-btn"
                   aria-label="Delete expense"
-                  onClick={() => update((d) => ({ ...d, expenses: d.expenses.filter((x) => x.id !== e.id) }))}
+                  // Deleting also puts the account back the way it was before
+                  onClick={() => update((d) => removeExpense(d, e.id))}
                 >
                   <Icon name="trash" size={16} />
                 </button>
@@ -177,6 +186,14 @@ function QuickAdd({ onAdded }: { onAdded: (e: Expense) => void }) {
   const [categoryId, setCategoryId] = useState(data.categories[0]?.id ?? '')
   const [date, setDate] = useState(todayIso())
   const [note, setNote] = useState('')
+  const paying = payingAccounts(data)
+  const cards = paying.filter((a) => a.typeId === 'credit')
+  const cash = paying.filter((a) => a.typeId !== 'credit')
+  // Start with the account picked last time, if it still exists
+  const [accountId, setAccountId] = useState(
+    paying.some((a) => a.id === data.settings.lastPaidWith) ? data.settings.lastPaidWith! : ''
+  )
+  const [refund, setRefund] = useState(false)
   const amountRef = useRef<HTMLInputElement>(null)
   const parsed = parseAmount(amount)
   const valid = !Number.isNaN(parsed) && parsed > 0 && categoryId !== '' && date !== ''
@@ -184,17 +201,47 @@ function QuickAdd({ onAdded }: { onAdded: (e: Expense) => void }) {
   function add(e: FormEvent) {
     e.preventDefault()
     if (!valid) return
-    const expense: Expense = { id: newId(), amount: parsed, categoryId, date, note: note.trim() || undefined }
-    update((d) => ({ ...d, expenses: [...d.expenses, expense] }))
+    const expense: Expense = {
+      id: newId(),
+      amount: parsed,
+      categoryId,
+      date,
+      note: note.trim() || undefined,
+      accountId: accountId || undefined,
+      refund: refund || undefined
+    }
+    // A purchase takes money from the account; a refund puts it back
+    update((d) =>
+      chargeAccount(
+        { ...d, expenses: [...d.expenses, expense], settings: { ...d.settings, lastPaidWith: accountId || undefined } },
+        expense.accountId,
+        refund ? -expense.amount : expense.amount
+      )
+    )
     // Keep the category and date, so adding several in a row is quick
     setAmount('')
     setNote('')
+    setRefund(false)
     onAdded(expense)
     amountRef.current?.focus()
   }
 
   return (
     <form className="card quick-add" onSubmit={add} aria-label="Quick add expense">
+      <div className="segmented" role="radiogroup" aria-label="Spent or refund">
+        {[false, true].map((r) => (
+          <button
+            key={String(r)}
+            type="button"
+            role="radio"
+            aria-checked={refund === r}
+            className={refund === r ? 'active' : ''}
+            onClick={() => setRefund(r)}
+          >
+            {r ? 'Refund' : 'Spent'}
+          </button>
+        ))}
+      </div>
       <input
         ref={amountRef}
         className="input num"
@@ -220,6 +267,27 @@ function QuickAdd({ onAdded }: { onAdded: (e: Expense) => void }) {
         onChange={(e) => setDate(e.target.value)}
       />
       <input className="input" placeholder="Note (optional)" aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
+      <select className="input" aria-label="Paid with" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+        <option value="">Paid with: not set</option>
+        {cards.length > 0 && (
+          <optgroup label="Credit cards">
+            {cards.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {cash.length > 0 && (
+          <optgroup label="Bank and cash">
+            {cash.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </optgroup>
+        )}
+      </select>
       <button type="submit" className="btn primary" disabled={!valid}>
         <Icon name="plus" size={16} />
         Add
